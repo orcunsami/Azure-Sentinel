@@ -22,7 +22,7 @@ Deploying this playbook also provisions the Data Collection Endpoint, the `SOCRa
 
 - SOCRadar XTI Platform API Key
 - Microsoft Sentinel workspace
-- Managed Identity with Microsoft Sentinel Responder role (default, Contributor optional)
+- Managed Identity: the Import playbook gets Microsoft Sentinel Contributor while `EnableIoCEnrichment` is `true` (the default) so it can add entities; with `false` it gets the `SentinelRoleLevel` role (Responder by default)
 
 ## Deployment
 
