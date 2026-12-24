@@ -3,7 +3,7 @@
     "contentVersion": "1.0.0.0",
     "metadata": {
         "title": "SOCRadar-IOC-Enrichment",
-        "description": "Enriches Microsoft Sentinel incident entities (IP, domain, URL, file hash) with SOCRadar IOC Enrichment intelligence (risk score, signal strength, categorization, threat actors). Triggers on incident creation, queries SOCRadar indicator_details API, and posts an enrichment comment to the incident. For SOCRadar-Alarm-Import incidents (which carry no Sentinel entities), it also fetches the original alarm's related entities from SOCRadar by alarm id, so real alarm incidents get enriched too. Handles not-found (404), async (202), and benign indicators gracefully.",
+        "description": "Enriches Microsoft Sentinel incident entities (IP, domain, URL, file hash) with SOCRadar IOC Enrichment intelligence (risk score, signal strength, categorization, threat actors). Triggers on incident creation, queries SOCRadar indicator_details API, and posts an enrichment comment to the incident. For SOCRadar-Alarm-Import incidents (which carry no Microsoft Sentinel entities), it also fetches the original alarm's related entities from SOCRadar by alarm id, so real alarm incidents get enriched too. Handles not-found (404), async (202), and benign indicators gracefully.",
         "version": "1.0.0",
         "author": {
             "name": "SOCRadar"

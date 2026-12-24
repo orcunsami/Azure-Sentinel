@@ -697,12 +697,12 @@
                     "entityType": "Malware",
                     "fieldMappings": [
                       {
-                        "columnName": "AlarmMainType",
-                        "identifier": "Name"
+                        "identifier": "Name",
+                        "columnName": "AlarmMainType"
                       },
                       {
-                        "columnName": "AlarmSubType",
-                        "identifier": "Category"
+                        "identifier": "Category",
+                        "columnName": "AlarmSubType"
                       }
                     ]
                   },
@@ -710,8 +710,8 @@
                     "entityType": "URL",
                     "fieldMappings": [
                       {
-                        "columnName": "AlarmUrl",
-                        "identifier": "Url"
+                        "identifier": "Url",
+                        "columnName": "AlarmUrl"
                       }
                     ]
                   }
@@ -809,8 +809,8 @@
                     "entityType": "Malware",
                     "fieldMappings": [
                       {
-                        "columnName": "AccountName",
-                        "identifier": "Name"
+                        "identifier": "Name",
+                        "columnName": "AccountName"
                       }
                     ]
                   }
@@ -906,8 +906,8 @@
                     "entityType": "Account",
                     "fieldMappings": [
                       {
-                        "columnName": "AccountName",
-                        "identifier": "Name"
+                        "identifier": "Name",
+                        "columnName": "AccountName"
                       }
                     ]
                   }
@@ -6715,7 +6715,7 @@
           ],
           "metadata": {
             "title": "SOCRadar-IOC-Enrichment",
-            "description": "Enriches Microsoft Sentinel incident entities (IP, domain, URL, file hash) with SOCRadar IOC Enrichment intelligence (risk score, signal strength, categorization, threat actors). Triggers on incident creation, queries SOCRadar indicator_details API, and posts an enrichment comment to the incident. For SOCRadar-Alarm-Import incidents (which carry no Sentinel entities), it also fetches the original alarm's related entities from SOCRadar by alarm id, so real alarm incidents get enriched too. Handles not-found (404), async (202), and benign indicators gracefully.",
+            "description": "Enriches Microsoft Sentinel incident entities (IP, domain, URL, file hash) with SOCRadar IOC Enrichment intelligence (risk score, signal strength, categorization, threat actors). Triggers on incident creation, queries SOCRadar indicator_details API, and posts an enrichment comment to the incident. For SOCRadar-Alarm-Import incidents (which carry no Microsoft Sentinel entities), it also fetches the original alarm's related entities from SOCRadar by alarm id, so real alarm incidents get enriched too. Handles not-found (404), async (202), and benign indicators gracefully.",
             "version": "1.0.0",
             "lastUpdateTime": "2026-12-24T00:00:00Z",
             "releaseNotes": {
