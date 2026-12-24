@@ -26,4 +26,4 @@ Looks up the IP, domain, URL and file hash entities of an incident in SOCRadar. 
 1. Create an automation rule with the trigger **When incident is created**.
 2. Choose the action **Run playbook** and select this playbook.
 
-Microsoft Sentinel needs **Microsoft Sentinel Automation Contributor** on the playbook's resource group. You can set `SentinelServicePrincipalObjectId` during deployment. You can also use **Settings** > **Playbook permissions** in Microsoft Sentinel.
+Microsoft Sentinel needs **Microsoft Sentinel Automation Contributor** on the playbook's resource group. You can set `SentinelServicePrincipalObjectId` during deployment. You can also use **Settings** > **Settings** > **Playbook permissions** in Microsoft Sentinel.

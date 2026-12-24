@@ -38,7 +38,7 @@ The Import playbook writes each alarm to a table. Scheduled analytics rules then
 
 - Incidents arrive about 20 to 30 minutes after an alarm is imported.
 - The first Import run can fail while role assignments are still spreading. A later run succeeds.
-- In a new workspace, finish the Microsoft Defender connection first. Earlier incidents may appear only in Microsoft Sentinel.
+- In a new workspace, incidents created before Microsoft Defender connects may appear only in Microsoft Sentinel.
 - `Direct` mode incidents do not appear in Microsoft Defender.
 - IOC enrichment uses SOCRadar API credits. It needs an API key that is entitled to IOC Enrichment.
 
