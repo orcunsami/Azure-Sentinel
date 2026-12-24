@@ -3,7 +3,7 @@
     "contentVersion": "1.0.0.0",
     "metadata": {
         "title": "SOCRadar-Alarm-Import",
-        "description": "Imports SOCRadar alarms into Microsoft Sentinel as incidents (scheduled analytics rules by default, or directly), with alarm and audit tables in Log Analytics.",
+        "description": "Imports SOCRadar alarms into Microsoft Sentinel as incidents. Alarm and audit data go to Log Analytics.",
         "version": "1.1.0",
         "author": {
             "name": "SOCRadar"
@@ -13,12 +13,12 @@
         },
         "releaseNotes": {
             "version": "1.1.0",
-            "title": "Parity with the standalone integration",
+            "title": "Alerts, new defaults and IOC enrichment",
             "notes": [
-                "Incidents are created by scheduled analytics rules by default (IncidentMode AlertBacked), so they also appear in Microsoft Defender.",
-                "All alarm statuses are imported by default; alarm content and alarm text are stored in full.",
-                "Incident descriptions end with a Log Analytics query for the alarm record.",
-                "Indicator columns, a daily catch-up scan and optional IOC enrichment support added."
+                "Analytics rules create the incidents by default. They also appear in Microsoft Defender.",
+                "All alarm statuses are imported by default. Alarm text is stored in full.",
+                "Each incident description ends with a Log Analytics query.",
+                "A daily scan picks up missed alarms."
             ]
         },
         "lastUpdateTime": "2026-12-24T00:00:00.000Z"
@@ -28,7 +28,7 @@
             "type": "string",
             "defaultValue": "SOCRadar-Alarm-Import",
             "metadata": {
-                "description": "NOT RECOMMENDED: deploy azuredeploy.json from the repository root instead. --- Name of the Logic App"
+                "description": "Name of the Logic App"
             }
         },
         "SOCRadarAPIKey": {

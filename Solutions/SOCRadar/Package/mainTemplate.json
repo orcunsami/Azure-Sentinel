@@ -694,6 +694,7 @@
                 ],
                 "entityMappings": [
                   {
+                    "entityType": "Malware",
                     "fieldMappings": [
                       {
                         "columnName": "AlarmMainType",
@@ -703,17 +704,16 @@
                         "columnName": "AlarmSubType",
                         "identifier": "Category"
                       }
-                    ],
-                    "entityType": "Malware"
+                    ]
                   },
                   {
+                    "entityType": "URL",
                     "fieldMappings": [
                       {
                         "columnName": "AlarmUrl",
                         "identifier": "Url"
                       }
-                    ],
-                    "entityType": "URL"
+                    ]
                   }
                 ]
               }
@@ -806,13 +806,13 @@
                 ],
                 "entityMappings": [
                   {
+                    "entityType": "Malware",
                     "fieldMappings": [
                       {
                         "columnName": "AccountName",
                         "identifier": "Name"
                       }
-                    ],
-                    "entityType": "Malware"
+                    ]
                   }
                 ]
               }
@@ -903,13 +903,13 @@
                 ],
                 "entityMappings": [
                   {
+                    "entityType": "Account",
                     "fieldMappings": [
                       {
                         "columnName": "AccountName",
                         "identifier": "Name"
                       }
-                    ],
-                    "entityType": "Account"
+                    ]
                   }
                 ]
               }
@@ -974,7 +974,7 @@
               "type": "string",
               "defaultValue": "SOCRadar-Alarm-Import",
               "metadata": {
-                "description": "NOT RECOMMENDED: deploy azuredeploy.json from the repository root instead. --- Name of the Logic App"
+                "description": "Name of the Logic App"
               }
             },
             "SOCRadarAPIKey": {
@@ -5146,16 +5146,16 @@
           ],
           "metadata": {
             "title": "SOCRadar-Alarm-Import",
-            "description": "Imports SOCRadar alarms into Microsoft Sentinel as incidents (scheduled analytics rules by default, or directly), with alarm and audit tables in Log Analytics.",
+            "description": "Imports SOCRadar alarms into Microsoft Sentinel as incidents. Alarm and audit data go to Log Analytics.",
             "version": "1.1.0",
             "releaseNotes": {
               "version": "1.1.0",
-              "title": "Parity with the standalone integration",
+              "title": "Alerts, new defaults and IOC enrichment",
               "notes": [
-                "Incidents are created by scheduled analytics rules by default (IncidentMode AlertBacked), so they also appear in Microsoft Defender.",
-                "All alarm statuses are imported by default; alarm content and alarm text are stored in full.",
-                "Incident descriptions end with a Log Analytics query for the alarm record.",
-                "Indicator columns, a daily catch-up scan and optional IOC enrichment support added."
+                "Analytics rules create the incidents by default. They also appear in Microsoft Defender.",
+                "All alarm statuses are imported by default. Alarm text is stored in full.",
+                "Each incident description ends with a Log Analytics query.",
+                "A daily scan picks up missed alarms."
               ]
             },
             "lastUpdateTime": "2026-12-24T00:00:00Z"
@@ -5192,7 +5192,7 @@
               "type": "string",
               "defaultValue": "SOCRadar-Alarm-Sync",
               "metadata": {
-                "description": "NOT RECOMMENDED: deploy azuredeploy.json from the repository root instead. --- Name of the Logic App"
+                "description": "Name of the Logic App"
               }
             },
             "SOCRadarAPIKey": {
@@ -6022,13 +6022,14 @@
           ],
           "metadata": {
             "title": "SOCRadar-Alarm-Sync",
-            "description": "Syncs closed incidents from Microsoft Sentinel back to SOCRadar platform. Uses Synced tag to prevent duplicate syncs. Filters by: SOCRadar tag + Closed status + lastModified. Now with pagination for 1000+ incidents.",
+            "description": "Sends closed Microsoft Sentinel incidents back to SOCRadar. A Synced tag prevents duplicate updates.",
             "version": "1.1.0",
             "releaseNotes": {
               "version": "1.1.0",
-              "title": "Parity with the standalone integration",
+              "title": "Alert incidents and severity sync",
               "notes": [
-                "Closed incidents created from alerts are synced back too; optional severity sync."
+                "Incidents created from alerts are synced back too.",
+                "A higher incident severity can be sent to SOCRadar."
               ]
             },
             "lastUpdateTime": "2026-12-24T00:00:00Z"
@@ -6712,7 +6713,7 @@
           ],
           "metadata": {
             "title": "SOCRadar-IOC-Enrichment",
-            "description": "Enriches Microsoft Sentinel incident entities (IP, domain, URL, file hash) with SOCRadar IOC Enrichment intelligence (risk score, signal strength, categorization, threat actors). Triggers on incident creation, queries SOCRadar indicator_details API, and posts an enrichment comment to the incident. For SOCRadar-Alarm-Import incidents (which carry no Microsoft Sentinel entities), it also fetches the original alarm's related entities from SOCRadar by alarm id, so real alarm incidents get enriched too. Handles not-found (404), async (202), and benign indicators gracefully.",
+            "description": "Looks up incident entities in SOCRadar IOC Enrichment. Adds the result as an incident comment.",
             "version": "1.0.0",
             "lastUpdateTime": "2026-12-24T00:00:00Z",
             "releaseNotes": {
@@ -6747,7 +6748,7 @@
         "contentSchemaVersion": "3.0.0",
         "displayName": "SOCRadar",
         "publisherDisplayName": "SOCRadar",
-        "descriptionHtml": "<p><strong>Note:</strong> Please refer to the following before installing the solution:</p>\n<p>• Review the solution <a href=\"https://github.com/Azure/Azure-Sentinel/tree/master/Solutions/SOCRadar/ReleaseNotes.md\">Release Notes</a></p>\n<p>• There may be <a href=\"https://aka.ms/sentinelsolutionsknownissues\">known issues</a> pertaining to this Solution, please refer to them before installing.</p>\n<p>The <a href=\"https://socradar.io/\">SOCRadar</a> solution for Microsoft Sentinel provides bidirectional integration between SOCRadar XTI Platform and Microsoft Sentinel. Import alarms as incidents, also in the Microsoft Defender portal, and sync closed incidents back to SOCRadar with classification mapping.</p>\n<p><strong>Workbooks:</strong> 1, <strong>Analytic Rules:</strong> 3, <strong>Hunting Queries:</strong> 5, <strong>Playbooks:</strong> 3</p>\n<p><a href=\"https://aka.ms/azuresentinel\">Learn more about Microsoft Sentinel</a> | <a href=\"https://aka.ms/azuresentinelsolutionsdoc\">Learn more about Solutions</a></p>\n",
+        "descriptionHtml": "<p><strong>Note:</strong> Please refer to the following before installing the solution:</p>\n<p>• Review the solution <a href=\"https://github.com/Azure/Azure-Sentinel/tree/master/Solutions/SOCRadar/ReleaseNotes.md\">Release Notes</a></p>\n<p>• There may be <a href=\"https://aka.ms/sentinelsolutionsknownissues\">known issues</a> pertaining to this Solution, please refer to them before installing.</p>\n<p>The <a href=\"https://socradar.io/\">SOCRadar</a> solution brings SOCRadar alarms into Microsoft Sentinel as incidents. The incidents also appear in Microsoft Defender. Closed incidents can update the alarm in SOCRadar.</p>\n<p><strong>Workbooks:</strong> 1, <strong>Analytic Rules:</strong> 3, <strong>Hunting Queries:</strong> 5, <strong>Playbooks:</strong> 3</p>\n<p><a href=\"https://aka.ms/azuresentinel\">Learn more about Microsoft Sentinel</a> | <a href=\"https://aka.ms/azuresentinelsolutionsdoc\">Learn more about Solutions</a></p>\n",
         "contentKind": "Solution",
         "contentProductId": "[variables('_solutioncontentProductId')]",
         "id": "[variables('_solutioncontentProductId')]",

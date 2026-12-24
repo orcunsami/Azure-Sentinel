@@ -3,7 +3,7 @@
     "contentVersion": "1.0.0.0",
     "metadata": {
         "title": "SOCRadar-Alarm-Sync",
-        "description": "Syncs closed incidents from Microsoft Sentinel back to SOCRadar platform. Uses Synced tag to prevent duplicate syncs. Filters by: SOCRadar tag + Closed status + lastModified. Now with pagination for 1000+ incidents.",
+        "description": "Sends closed Microsoft Sentinel incidents back to SOCRadar. A Synced tag prevents duplicate updates.",
         "version": "1.1.0",
         "author": {
             "name": "SOCRadar"
@@ -13,9 +13,10 @@
         },
         "releaseNotes": {
             "version": "1.1.0",
-            "title": "Parity with the standalone integration",
+            "title": "Alert incidents and severity sync",
             "notes": [
-                "Closed incidents created from alerts are synced back too; optional severity sync."
+                "Incidents created from alerts are synced back too.",
+                "A higher incident severity can be sent to SOCRadar."
             ]
         },
         "lastUpdateTime": "2026-12-24T00:00:00.000Z"
@@ -25,7 +26,7 @@
             "type": "string",
             "defaultValue": "SOCRadar-Alarm-Sync",
             "metadata": {
-                "description": "NOT RECOMMENDED: deploy azuredeploy.json from the repository root instead. --- Name of the Logic App"
+                "description": "Name of the Logic App"
             }
         },
         "SOCRadarAPIKey": {
