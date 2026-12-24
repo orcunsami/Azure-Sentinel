@@ -298,9 +298,9 @@
                         },
                         "Build_Entity_List": {
                             "type": "Compose",
-                            "inputs": "@take(union(coalesce(triggerBody()?['object']?['properties']?['relatedEntities'], json('[]')), coalesce(body('Map_Alarm_Entities'), json('[]'))), parameters('MaxIndicators'))",
+                            "inputs": "@take(body('Filter_Platform_Links'), parameters('MaxIndicators'))",
                             "runAfter": {
-                                "Get_SOCRadar_Alarm_Entities": [
+                                "Filter_Platform_Links": [
                                     "Succeeded"
                                 ]
                             }
@@ -544,6 +544,18 @@
                                     "Succeeded",
                                     "Failed"
                                 ]
+                            }
+                        },
+                        "Filter_Platform_Links": {
+                            "type": "Query",
+                            "runAfter": {
+                                "Get_SOCRadar_Alarm_Entities": [
+                                    "Succeeded"
+                                ]
+                            },
+                            "inputs": {
+                                "from": "@union(coalesce(triggerBody()?['object']?['properties']?['relatedEntities'], json('[]')), coalesce(body('Map_Alarm_Entities'), json('[]')))",
+                                "where": "@not(or(startsWith(toLower(coalesce(item()?['properties']?['url'], '')), 'https://platform.socradar.com/'), startsWith(toLower(coalesce(item()?['properties']?['url'], '')), 'http://platform.socradar.com/')))"
                             }
                         }
                     }

@@ -694,26 +694,26 @@
                 ],
                 "entityMappings": [
                   {
-                    "entityType": "Malware",
                     "fieldMappings": [
                       {
-                        "identifier": "Name",
-                        "columnName": "AlarmMainType"
+                        "columnName": "AlarmMainType",
+                        "identifier": "Name"
                       },
                       {
-                        "identifier": "Category",
-                        "columnName": "AlarmSubType"
+                        "columnName": "AlarmSubType",
+                        "identifier": "Category"
                       }
-                    ]
+                    ],
+                    "entityType": "Malware"
                   },
                   {
-                    "entityType": "URL",
                     "fieldMappings": [
                       {
-                        "identifier": "Url",
-                        "columnName": "AlarmUrl"
+                        "columnName": "AlarmUrl",
+                        "identifier": "Url"
                       }
-                    ]
+                    ],
+                    "entityType": "URL"
                   }
                 ]
               }
@@ -806,13 +806,13 @@
                 ],
                 "entityMappings": [
                   {
-                    "entityType": "Malware",
                     "fieldMappings": [
                       {
-                        "identifier": "Name",
-                        "columnName": "AccountName"
+                        "columnName": "AccountName",
+                        "identifier": "Name"
                       }
-                    ]
+                    ],
+                    "entityType": "Malware"
                   }
                 ]
               }
@@ -903,13 +903,13 @@
                 ],
                 "entityMappings": [
                   {
-                    "entityType": "Account",
                     "fieldMappings": [
                       {
-                        "identifier": "Name",
-                        "columnName": "AccountName"
+                        "columnName": "AccountName",
+                        "identifier": "Name"
                       }
-                    ]
+                    ],
+                    "entityType": "Account"
                   }
                 ]
               }
@@ -1106,14 +1106,14 @@
               "type": "bool",
               "defaultValue": true,
               "metadata": {
-                "description": "Enable audit logging to Log Analytics custom table"
+                "description": "Enable audit logging to Log Analytics custom table. Ignored (treated as false) when the workspace is in another resource group."
               }
             },
             "EnableAlarmsTable": {
               "type": "bool",
               "defaultValue": true,
               "metadata": {
-                "description": "Enable writing alarms to custom Log Analytics table (SOCRadar_Alarms_CL)"
+                "description": "Enable writing alarms to custom Log Analytics table (SOCRadar_Alarms_CL). Ignored (treated as false) when the workspace is in another resource group."
               }
             },
             "AlarmsStreamName": {
@@ -6336,9 +6336,9 @@
                     },
                     "Build_Entity_List": {
                       "type": "Compose",
-                      "inputs": "@take(union(coalesce(triggerBody()?['object']?['properties']?['relatedEntities'], json('[]')), coalesce(body('Map_Alarm_Entities'), json('[]'))), parameters('MaxIndicators'))",
+                      "inputs": "@take(body('Filter_Platform_Links'), parameters('MaxIndicators'))",
                       "runAfter": {
-                        "Get_SOCRadar_Alarm_Entities": [
+                        "Filter_Platform_Links": [
                           "Succeeded"
                         ]
                       }
@@ -6568,6 +6568,18 @@
                           "Succeeded",
                           "Failed"
                         ]
+                      }
+                    },
+                    "Filter_Platform_Links": {
+                      "type": "Query",
+                      "runAfter": {
+                        "Get_SOCRadar_Alarm_Entities": [
+                          "Succeeded"
+                        ]
+                      },
+                      "inputs": {
+                        "from": "@union(coalesce(triggerBody()?['object']?['properties']?['relatedEntities'], json('[]')), coalesce(body('Map_Alarm_Entities'), json('[]')))",
+                        "where": "@not(or(startsWith(toLower(coalesce(item()?['properties']?['url'], '')), 'https://platform.socradar.com/'), startsWith(toLower(coalesce(item()?['properties']?['url'], '')), 'http://platform.socradar.com/')))"
                       }
                     }
                   }

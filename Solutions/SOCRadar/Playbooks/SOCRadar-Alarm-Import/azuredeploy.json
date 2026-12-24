@@ -160,14 +160,14 @@
             "type": "bool",
             "defaultValue": true,
             "metadata": {
-                "description": "Enable audit logging to Log Analytics custom table"
+                "description": "Enable audit logging to Log Analytics custom table. Ignored (treated as false) when the workspace is in another resource group."
             }
         },
         "EnableAlarmsTable": {
             "type": "bool",
             "defaultValue": true,
             "metadata": {
-                "description": "Enable writing alarms to custom Log Analytics table (SOCRadar_Alarms_CL)"
+                "description": "Enable writing alarms to custom Log Analytics table (SOCRadar_Alarms_CL). Ignored (treated as false) when the workspace is in another resource group."
             }
         },
         "AlarmsStreamName": {
