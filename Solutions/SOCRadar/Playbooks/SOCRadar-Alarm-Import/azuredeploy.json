@@ -2129,7 +2129,7 @@
                                                                             "method": "put",
                                                                             "path": "[concat('/Incidents/subscriptions/', subscription().subscriptionId, '/resourceGroups/', parameters('WorkspaceResourceGroup'), '/workspaces/', parameters('WorkspaceName'))]",
                                                                             "body": {
-                                                                                "title": "[SOCRadar] #@{items('For_Each_Alarm')?['alarm_id']} - @{if(greater(length(coalesce(items('For_Each_Alarm')?['alarm_type_details']?['alarm_generic_title'], '')), 200), concat(substring(items('For_Each_Alarm')?['alarm_type_details']?['alarm_generic_title'], 0, 197), '...'), coalesce(items('For_Each_Alarm')?['alarm_type_details']?['alarm_generic_title'], 'N/A'))}",
+                                                                                "title": "@{''}[SOCRadar] #@{items('For_Each_Alarm')?['alarm_id']} - @{if(greater(length(coalesce(items('For_Each_Alarm')?['alarm_type_details']?['alarm_generic_title'], '')), 200), concat(substring(items('For_Each_Alarm')?['alarm_type_details']?['alarm_generic_title'], 0, 197), '...'), coalesce(items('For_Each_Alarm')?['alarm_type_details']?['alarm_generic_title'], 'N/A'))}",
                                                                                 "description": "@outputs('Direct_Description')",
                                                                                 "severity": "@{outputs('Map_Severity')}",
                                                                                 "status": "New",
@@ -2171,7 +2171,7 @@
                                                                         "Build_Base_Properties": {
                                                                             "type": "Compose",
                                                                             "inputs": {
-                                                                                "title": "[SOCRadar] #@{items('For_Each_Alarm')?['alarm_id']} - @{if(greater(length(coalesce(items('For_Each_Alarm')?['alarm_type_details']?['alarm_generic_title'], '')), 200), concat(substring(items('For_Each_Alarm')?['alarm_type_details']?['alarm_generic_title'], 0, 197), '...'), coalesce(items('For_Each_Alarm')?['alarm_type_details']?['alarm_generic_title'], 'N/A'))}",
+                                                                                "title": "@{''}[SOCRadar] #@{items('For_Each_Alarm')?['alarm_id']} - @{if(greater(length(coalesce(items('For_Each_Alarm')?['alarm_type_details']?['alarm_generic_title'], '')), 200), concat(substring(items('For_Each_Alarm')?['alarm_type_details']?['alarm_generic_title'], 0, 197), '...'), coalesce(items('For_Each_Alarm')?['alarm_type_details']?['alarm_generic_title'], 'N/A'))}",
                                                                                 "description": "@outputs('Direct_Description')",
                                                                                 "severity": "@{outputs('Map_Severity')}",
                                                                                 "status": "Closed",
@@ -3654,7 +3654,7 @@
                                     "aggregationKind": "AlertPerResult"
                                 },
                                 "alertDetailsOverride": {
-                                    "alertDisplayNameFormat": "[SOCRadar] #{{AlarmId}} - {{Title}} - {{SuspiciousDomainLabel}}",
+                                    "alertDisplayNameFormat": "[concat('[SOCRadar] #{{AlarmId}} - {{Title}} - {{SuspiciousDomainLabel}}')]",
                                     "alertDescriptionFormat": "{{AlarmDescription}}",
                                     "alertSeverityColumnName": "SentinelSeverity"
                                 },
@@ -3744,7 +3744,7 @@
                                     "aggregationKind": "AlertPerResult"
                                 },
                                 "alertDetailsOverride": {
-                                    "alertDisplayNameFormat": "[SOCRadar] #{{AlarmId}} - {{Title}}",
+                                    "alertDisplayNameFormat": "[concat('[SOCRadar] #{{AlarmId}} - {{Title}}')]",
                                     "alertDescriptionFormat": "{{AlarmDescription}}",
                                     "alertSeverityColumnName": "SentinelSeverity"
                                 },
@@ -3838,7 +3838,7 @@
                                     "aggregationKind": "AlertPerResult"
                                 },
                                 "alertDetailsOverride": {
-                                    "alertDisplayNameFormat": "[SOCRadar] #{{AlarmId}} - {{Title}}",
+                                    "alertDisplayNameFormat": "[concat('[SOCRadar] #{{AlarmId}} - {{Title}}')]",
                                     "alertDescriptionFormat": "{{AlarmDescription}}",
                                     "alertSeverityColumnName": "SentinelSeverity"
                                 },
@@ -3921,7 +3921,7 @@
                                     "aggregationKind": "AlertPerResult"
                                 },
                                 "alertDetailsOverride": {
-                                    "alertDisplayNameFormat": "[SOCRadar] #{{AlarmId}} - {{Title}}",
+                                    "alertDisplayNameFormat": "[concat('[SOCRadar] #{{AlarmId}} - {{Title}}')]",
                                     "alertDescriptionFormat": "{{AlarmDescription}}",
                                     "alertSeverityColumnName": "SentinelSeverity"
                                 },
@@ -4027,7 +4027,7 @@
                                     "aggregationKind": "AlertPerResult"
                                 },
                                 "alertDetailsOverride": {
-                                    "alertDisplayNameFormat": "[SOCRadar] #{{AlarmId}} - {{Title}}",
+                                    "alertDisplayNameFormat": "[concat('[SOCRadar] #{{AlarmId}} - {{Title}}')]",
                                     "alertDescriptionFormat": "{{AlarmDescription}}",
                                     "alertSeverityColumnName": "SentinelSeverity",
                                     "alertTacticsColumnName": "AlarmTactics",
