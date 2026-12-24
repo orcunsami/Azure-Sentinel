@@ -2,7 +2,7 @@
   "publisherId": "socradar",
   "offerId": "azure-sentinel-solution-socradar",
   "firstPublishDate": "2026-02-08",
-  "lastPublishDate": "2026-12-24",
+  "lastPublishDate": "2026-12-25",
   "providers": ["SOCRadar"],
   "categories": {
     "domains": ["Security - Threat Intelligence", "Security - Threat Protection"],
@@ -12,6 +12,6 @@
     "name": "SOCRadar",
     "email": "integration@socradar.io",
     "tier": "Partner",
-    "link": "https://github.com/Radargoger/azure-one-click-documentations/blob/main/azureincidents.md"
+    "link": "https://socradar.io/contact-us/"
   }
 }

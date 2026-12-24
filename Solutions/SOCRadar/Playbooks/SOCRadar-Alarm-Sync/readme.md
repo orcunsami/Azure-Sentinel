@@ -34,3 +34,13 @@ Sends closed Microsoft Sentinel incidents back to SOCRadar. It sets the alarm st
 | Undetermined | RESOLVED |
 
 Each run looks at incidents closed in the last 24 hours. A failed update is tried again during that time.
+
+If Microsoft Defender merges two incidents, Sync updates only one of the alarms.
+
+To change the playbook, deploy over it. Do not delete it and create it again with the same name: the role assignment fails.
+
+## Screenshots
+
+A synced incident:
+
+![Closed incident with the Synced tag](images/example-synced.png)

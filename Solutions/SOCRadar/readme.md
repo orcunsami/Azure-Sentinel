@@ -48,6 +48,8 @@ The Import playbook writes each alarm to a table. Scheduled analytics rules then
 2. Create the Import and Sync playbooks again from the new templates. Use the same names and workspace.
 3. Alarms from recent days may open a second incident once. Close the old ones.
 
+To change a playbook, deploy over it. Do not delete it and create it again with the same name: the role assignment fails.
+
 To keep the previous incident behaviour, set `IncidentMode` to `Direct`.
 
 ## Playbooks

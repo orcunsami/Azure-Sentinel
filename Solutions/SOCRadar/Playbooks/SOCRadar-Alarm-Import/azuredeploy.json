@@ -11,17 +11,19 @@
         "support": {
             "tier": "Partner"
         },
-        "releaseNotes": {
-            "version": "1.1.0",
-            "title": "Alerts, new defaults and IOC enrichment",
-            "notes": [
-                "Analytics rules create the incidents by default. They also appear in Microsoft Defender.",
-                "All alarm statuses are imported by default. Alarm text is stored in full.",
-                "Each incident description ends with a Log Analytics query.",
-                "A daily scan picks up missed alarms."
-            ]
-        },
-        "lastUpdateTime": "2026-12-24T00:00:00.000Z"
+        "releaseNotes": [
+            {
+                "version": "1.1.0",
+                "title": "Alerts, new defaults and IOC enrichment",
+                "notes": [
+                    "Analytics rules create the incidents by default. They also appear in Microsoft Defender.",
+                    "All alarm statuses are imported by default. Alarm text is stored in full.",
+                    "Each incident description ends with a Log Analytics query.",
+                    "A daily scan picks up missed alarms."
+                ]
+            }
+        ],
+        "lastUpdateTime": "2026-12-25T00:00:00.000Z"
     },
     "parameters": {
         "PlaybookName": {
@@ -280,7 +282,7 @@
     "resources": [
         {
             "type": "Microsoft.Storage/storageAccounts",
-            "apiVersion": "2023-05-01",
+            "apiVersion": "2025-06-01",
             "name": "[variables('checkpointStorageAccountName')]",
             "location": "[resourceGroup().location]",
             "sku": {
@@ -292,22 +294,27 @@
                 "minimumTlsVersion": "TLS1_2",
                 "allowSharedKeyAccess": false,
                 "allowBlobPublicAccess": false
-            }
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'precheck-external-workspace')]"
+            ]
         },
         {
             "type": "Microsoft.Storage/storageAccounts/tableServices",
-            "apiVersion": "2023-05-01",
+            "apiVersion": "2025-06-01",
             "name": "[concat(variables('checkpointStorageAccountName'), '/default')]",
             "dependsOn": [
-                "[resourceId('Microsoft.Storage/storageAccounts', variables('checkpointStorageAccountName'))]"
+                "[resourceId('Microsoft.Storage/storageAccounts', variables('checkpointStorageAccountName'))]",
+                "[resourceId('Microsoft.Resources/deployments', 'precheck-external-workspace')]"
             ]
         },
         {
             "type": "Microsoft.Storage/storageAccounts/tableServices/tables",
-            "apiVersion": "2023-05-01",
+            "apiVersion": "2025-06-01",
             "name": "[concat(variables('checkpointStorageAccountName'), '/default/', variables('checkpointTableName'))]",
             "dependsOn": [
-                "[resourceId('Microsoft.Storage/storageAccounts/tableServices', variables('checkpointStorageAccountName'), 'default')]"
+                "[resourceId('Microsoft.Storage/storageAccounts/tableServices', variables('checkpointStorageAccountName'), 'default')]",
+                "[resourceId('Microsoft.Resources/deployments', 'precheck-external-workspace')]"
             ]
         },
         {
@@ -317,7 +324,8 @@
             "scope": "[resourceId('Microsoft.Storage/storageAccounts', variables('checkpointStorageAccountName'))]",
             "dependsOn": [
                 "[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]",
-                "[resourceId('Microsoft.Storage/storageAccounts', variables('checkpointStorageAccountName'))]"
+                "[resourceId('Microsoft.Storage/storageAccounts', variables('checkpointStorageAccountName'))]",
+                "[resourceId('Microsoft.Resources/deployments', 'precheck-external-workspace')]"
             ],
             "properties": {
                 "roleDefinitionId": "[variables('StorageTableDataContributorRoleId')]",
@@ -337,7 +345,10 @@
                     "id": "[subscriptionResourceId('Microsoft.Web/locations/managedApis', resourceGroup().location, 'azuresentinel')]"
                 },
                 "parameterValueType": "Alternative"
-            }
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'precheck-external-workspace')]"
+            ]
         },
         {
             "condition": "[equals(parameters('ImportDailyHour'), 'Keep')]",
@@ -400,7 +411,10 @@
                         }
                     }
                 }
-            }
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'precheck-external-workspace')]"
+            ]
         },
         {
             "comments": "Cross-RG only. Asserts that Microsoft Sentinel is onboarded on the external workspace, and rejects AlertBacked, which needs an alarm table this template only creates in its own resource group.",
@@ -463,7 +477,10 @@
                     "publicNetworkAccess": "Enabled"
                 }
             },
-            "condition": "[not(variables('isExternalWorkspace'))]"
+            "condition": "[not(variables('isExternalWorkspace'))]",
+            "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'precheck-external-workspace')]"
+            ]
         },
         {
             "type": "Microsoft.OperationalInsights/workspaces/tables",
@@ -569,7 +586,10 @@
                 "retentionInDays": "[parameters('TableRetentionDays')]",
                 "plan": "Analytics"
             },
-            "condition": "[not(variables('isExternalWorkspace'))]"
+            "condition": "[not(variables('isExternalWorkspace'))]",
+            "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'precheck-external-workspace')]"
+            ]
         },
         {
             "type": "Microsoft.OperationalInsights/workspaces/tables",
@@ -630,7 +650,10 @@
                 "retentionInDays": "[parameters('TableRetentionDays')]",
                 "plan": "Analytics"
             },
-            "condition": "[not(variables('isExternalWorkspace'))]"
+            "condition": "[not(variables('isExternalWorkspace'))]",
+            "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'precheck-external-workspace')]"
+            ]
         },
         {
             "type": "Microsoft.Insights/dataCollectionRules",
@@ -639,7 +662,8 @@
             "location": "[parameters('WorkspaceLocation')]",
             "dependsOn": [
                 "[variables('dceResourceId')]",
-                "[variables('alarmsTableResourceId')]"
+                "[variables('alarmsTableResourceId')]",
+                "[resourceId('Microsoft.Resources/deployments', 'precheck-external-workspace')]"
             ],
             "properties": {
                 "description": "DCR for SOCRadar alarms ingestion into SOCRadar_Alarms_CL",
@@ -736,7 +760,8 @@
             "location": "[parameters('WorkspaceLocation')]",
             "dependsOn": [
                 "[variables('dceResourceId')]",
-                "[variables('auditTableResourceId')]"
+                "[variables('auditTableResourceId')]",
+                "[resourceId('Microsoft.Resources/deployments', 'precheck-external-workspace')]"
             ],
             "properties": {
                 "description": "DCR for SOCRadar audit log ingestion into SOCRadarAuditLog_CL",
@@ -820,7 +845,8 @@
                 "[resourceId('Microsoft.Storage/storageAccounts/tableServices/tables', variables('checkpointStorageAccountName'), 'default', variables('checkpointTableName'))]",
                 "[variables('alarmsDcrResourceId')]",
                 "[variables('auditDcrResourceId')]",
-                "[variables('dceResourceId')]"
+                "[variables('dceResourceId')]",
+                "[resourceId('Microsoft.Resources/deployments', 'precheck-external-workspace')]"
             ],
             "properties": {
                 "state": "Enabled",
@@ -3491,7 +3517,8 @@
             "name": "[guid(variables('workspaceResourceId'), parameters('PlaybookName'), variables('importSentinelRoleDefinitionId'))]",
             "scope": "[variables('workspaceResourceId')]",
             "dependsOn": [
-                "[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]"
+                "[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]",
+                "[resourceId('Microsoft.Resources/deployments', 'precheck-external-workspace')]"
             ],
             "properties": {
                 "roleDefinitionId": "[variables('importSentinelRoleDefinitionId')]",
@@ -3506,7 +3533,8 @@
             "name": "[guid(variables('workspaceResourceId'), parameters('PlaybookName'), variables('LogAnalyticsReaderRoleId'))]",
             "scope": "[variables('workspaceResourceId')]",
             "dependsOn": [
-                "[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]"
+                "[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]",
+                "[resourceId('Microsoft.Resources/deployments', 'precheck-external-workspace')]"
             ],
             "properties": {
                 "roleDefinitionId": "[variables('LogAnalyticsReaderRoleId')]",
@@ -3522,7 +3550,8 @@
             "scope": "[variables('auditDcrResourceId')]",
             "dependsOn": [
                 "[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]",
-                "[variables('auditDcrResourceId')]"
+                "[variables('auditDcrResourceId')]",
+                "[resourceId('Microsoft.Resources/deployments', 'precheck-external-workspace')]"
             ],
             "properties": {
                 "roleDefinitionId": "[variables('MonitoringMetricsPublisherRoleId')]",
@@ -3538,7 +3567,8 @@
             "scope": "[variables('alarmsDcrResourceId')]",
             "dependsOn": [
                 "[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]",
-                "[variables('alarmsDcrResourceId')]"
+                "[variables('alarmsDcrResourceId')]",
+                "[resourceId('Microsoft.Resources/deployments', 'precheck-external-workspace')]"
             ],
             "properties": {
                 "roleDefinitionId": "[variables('MonitoringMetricsPublisherRoleId')]",
@@ -3553,7 +3583,8 @@
             "name": "deploy-import-roles",
             "resourceGroup": "[parameters('WorkspaceResourceGroup')]",
             "dependsOn": [
-                "[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]"
+                "[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]",
+                "[resourceId('Microsoft.Resources/deployments', 'precheck-external-workspace')]"
             ],
             "properties": {
                 "mode": "Incremental",
@@ -3599,7 +3630,8 @@
             "dependsOn": [
                 "[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]",
                 "[variables('alarmsTableResourceId')]",
-                "[variables('alarmsDcrResourceId')]"
+                "[variables('alarmsDcrResourceId')]",
+                "[resourceId('Microsoft.Resources/deployments', 'precheck-external-workspace')]"
             ],
             "properties": {
                 "mode": "Incremental",

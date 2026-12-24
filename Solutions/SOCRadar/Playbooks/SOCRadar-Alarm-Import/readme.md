@@ -37,6 +37,8 @@ The playbook identity gets **Microsoft Sentinel Contributor** while `EnableIoCEn
 
 The playbook rescans the last 5 days once a day, after 09:00 UTC. This picks up alarms that were missed. After a switch from `Direct`, some alarms may get a second incident once.
 
+To change the playbook, deploy over it. Do not delete it and create it again with the same name: the role assignment fails.
+
 ## Screenshots
 
 An incident:

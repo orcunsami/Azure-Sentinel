@@ -222,7 +222,7 @@
                 "name": "huntingquery3-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
-                  "text": "Analyze SOCRadar alarm trends over the past 7 days to identify patterns and spikes. "
+                  "text": "Analyze SOCRadar alarm trends to identify patterns and spikes. "
                 }
               }
             ]

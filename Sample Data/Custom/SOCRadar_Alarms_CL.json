@@ -14,7 +14,18 @@
             "source": "darkweb.example",
             "records_count": 42,
             "breach_name": "sanitized-breach-2026"
-        }
+        },
+        "IoCIp1": "198.51.100.1",
+        "IoCDomain1": "login1.example.com",
+        "IoCUrl1": "https://login1.example.com/signin",
+        "Content": {
+            "source": "sample"
+        },
+        "AlarmDetails": {
+            "alarm_id": 50001
+        },
+        "ContentRemovedKeys": [],
+        "ContentTruncated": false
     },
     {
         "TimeGenerated": "2026-04-10T09:22:10Z",
@@ -31,7 +42,18 @@
             "suspicious_domain": "example-secure.com",
             "registrar": "sanitized-registrar",
             "registration_date": "2026-04-09"
-        }
+        },
+        "IoCIp1": "198.51.100.2",
+        "IoCDomain1": "login2.example.com",
+        "IoCUrl1": "https://login2.example.com/signin",
+        "Content": {
+            "source": "sample"
+        },
+        "AlarmDetails": {
+            "alarm_id": 50002
+        },
+        "ContentRemovedKeys": [],
+        "ContentTruncated": false
     },
     {
         "TimeGenerated": "2026-04-10T10:45:55Z",
@@ -50,7 +72,18 @@
                 "api_key",
                 "database_string"
             ]
-        }
+        },
+        "IoCIp1": "198.51.100.3",
+        "IoCDomain1": "login3.example.com",
+        "IoCUrl1": "https://login3.example.com/signin",
+        "Content": {
+            "source": "sample"
+        },
+        "AlarmDetails": {
+            "alarm_id": 50003
+        },
+        "ContentRemovedKeys": [],
+        "ContentTruncated": false
     },
     {
         "TimeGenerated": "2026-04-10T11:30:20Z",
@@ -67,7 +100,18 @@
             "platform": "social-sanitized",
             "profile_url": "https://sanitized.example/fake-profile",
             "follower_count": 1200
-        }
+        },
+        "IoCIp1": "198.51.100.4",
+        "IoCDomain1": "login4.example.com",
+        "IoCUrl1": "https://login4.example.com/signin",
+        "Content": {
+            "source": "sample"
+        },
+        "AlarmDetails": {
+            "alarm_id": 50004
+        },
+        "ContentRemovedKeys": [],
+        "ContentTruncated": false
     },
     {
         "TimeGenerated": "2026-04-10T12:10:45Z",
@@ -84,7 +128,18 @@
             "domain": "example.com",
             "expires_at": "2026-04-24",
             "issuer": "sanitized-ca"
-        }
+        },
+        "IoCIp1": "198.51.100.5",
+        "IoCDomain1": "login5.example.com",
+        "IoCUrl1": "https://login5.example.com/signin",
+        "Content": {
+            "source": "sample"
+        },
+        "AlarmDetails": {
+            "alarm_id": 50005
+        },
+        "ContentRemovedKeys": [],
+        "ContentTruncated": false
     },
     {
         "TimeGenerated": "2026-04-10T13:50:30Z",
@@ -101,7 +156,18 @@
             "forum": "sanitized-forum",
             "threat_actor": "sanitized-group",
             "post_date": "2026-04-10"
-        }
+        },
+        "IoCIp1": "198.51.100.6",
+        "IoCDomain1": "login6.example.com",
+        "IoCUrl1": "https://login6.example.com/signin",
+        "Content": {
+            "source": "sample"
+        },
+        "AlarmDetails": {
+            "alarm_id": 50006
+        },
+        "ContentRemovedKeys": [],
+        "ContentTruncated": false
     },
     {
         "TimeGenerated": "2026-04-10T14:25:15Z",
@@ -118,7 +184,18 @@
             "ip": "203.0.113.10",
             "port": 5432,
             "service": "postgresql"
-        }
+        },
+        "IoCIp1": "198.51.100.7",
+        "IoCDomain1": "login7.example.com",
+        "IoCUrl1": "https://login7.example.com/signin",
+        "Content": {
+            "source": "sample"
+        },
+        "AlarmDetails": {
+            "alarm_id": 50007
+        },
+        "ContentRemovedKeys": [],
+        "ContentTruncated": false
     },
     {
         "TimeGenerated": "2026-04-10T15:40:00Z",
@@ -134,6 +211,17 @@
         "AlarmPayload": {
             "suspicious_domain": "examp1e.com",
             "typosquatting_score": 0.92
-        }
+        },
+        "IoCIp1": "198.51.100.8",
+        "IoCDomain1": "login8.example.com",
+        "IoCUrl1": "https://login8.example.com/signin",
+        "Content": {
+            "source": "sample"
+        },
+        "AlarmDetails": {
+            "alarm_id": 50008
+        },
+        "ContentRemovedKeys": [],
+        "ContentTruncated": false
     }
 ]

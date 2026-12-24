@@ -8,17 +8,19 @@
         "author": {
             "name": "SOCRadar"
         },
-        "lastUpdateTime": "2026-12-24T00:00:00.000Z",
+        "lastUpdateTime": "2026-12-25T00:00:00.000Z",
         "support": {
             "tier": "Partner"
         },
-        "releaseNotes": {
-            "version": "1.0.0",
-            "title": "Initial version",
-            "notes": [
-                "Initial version."
-            ]
-        }
+        "releaseNotes": [
+            {
+                "version": "1.0.0",
+                "title": "Initial version",
+                "notes": [
+                    "Initial version."
+                ]
+            }
+        ]
     },
     "parameters": {
         "PlaybookName": {
