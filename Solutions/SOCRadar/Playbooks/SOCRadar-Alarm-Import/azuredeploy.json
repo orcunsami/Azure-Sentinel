@@ -17,7 +17,7 @@
                 "title": "Alerts, new defaults and IOC enrichment",
                 "notes": [
                     "Analytics rules create the incidents by default. They also appear in Microsoft Defender.",
-                    "All alarm statuses are imported by default. Alarm text is stored in full.",
+                    "All alarm statuses are imported by default. The alarm table stores up to 256 KB of text per field.",
                     "Each incident description ends with a Log Analytics query.",
                     "A daily scan picks up missed alarms."
                 ]
