@@ -8,7 +8,9 @@ Looks up the IP, domain, URL and file hash entities of an incident in SOCRadar. 
 
 - A Microsoft Sentinel workspace
 - A SOCRadar API key that is entitled to IOC Enrichment
-- Your Company ID, for SOCRadar incidents that have no entities
+- Recommended: your Company ID. It reads the related entities of a SOCRadar alarm.
+
+Every run adds a comment. If the incident has no entities yet, the playbook waits up to 6 minutes. SOCRadar may still be preparing an indicator. The playbook asks once more after 3 minutes. That wait costs no credit.
 
 ## Parameters
 
@@ -27,6 +29,12 @@ Looks up the IP, domain, URL and file hash entities of an incident in SOCRadar. 
 2. Choose the action **Run playbook** and select this playbook.
 
 Microsoft Sentinel needs **Microsoft Sentinel Automation Contributor** on the playbook's resource group. You can set `SentinelServicePrincipalObjectId` during deployment. You can also use **Settings** > **Settings** > **Playbook permissions** in Microsoft Sentinel.
+
+This command shows the object ID of **Azure Security Insights**:
+
+```bash
+az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv
+```
 
 To change the playbook, deploy over it. Do not delete it and create it again with the same name: the role assignment fails.
 

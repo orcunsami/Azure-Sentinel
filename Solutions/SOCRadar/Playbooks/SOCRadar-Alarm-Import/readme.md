@@ -1,6 +1,6 @@
 # SOCRadar Alarm Import
 
-Imports SOCRadar alarms into Microsoft Sentinel. By default, analytics rules create one incident for each alarm.
+Imports SOCRadar alarms into Microsoft Sentinel. By default, analytics rules create one incident for each open or on-hold alarm. Closed alarms are only written to the table.
 
 [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FAzure%2FAzure-Sentinel%2Fmaster%2FSolutions%2FSOCRadar%2FPlaybooks%2FSOCRadar-Alarm-Import%2Fazuredeploy.json)
 

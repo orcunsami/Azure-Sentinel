@@ -17,7 +17,7 @@ flowchart LR
     Inc --> IOC[SOCRadar-IOC-Enrichment]
 ```
 
-The Import playbook writes each alarm to a table. Scheduled analytics rules then create the incidents. This is the default `AlertBacked` mode. In `Direct` mode, the playbook creates the incidents itself.
+The Import playbook writes each alarm to a table. Scheduled analytics rules then create one incident for each open or on-hold alarm. Closed alarms are only written to the table. This is the default `AlertBacked` mode. In `Direct` mode, the playbook creates the incidents itself.
 
 ## Before you start
 
@@ -38,7 +38,7 @@ The Import playbook writes each alarm to a table. Scheduled analytics rules then
 
 - Incidents arrive about 20 to 30 minutes after an alarm is imported.
 - The first Import run can fail while role assignments are still spreading. A later run succeeds.
-- In a new workspace, incidents created before Microsoft Defender connects may appear only in Microsoft Sentinel.
+- In a new workspace, check Microsoft Sentinel too. Some early incidents may appear only in Microsoft Sentinel.
 - `Direct` mode incidents do not appear in Microsoft Defender.
 - IOC enrichment uses SOCRadar API credits. It needs an API key that is entitled to IOC Enrichment.
 
