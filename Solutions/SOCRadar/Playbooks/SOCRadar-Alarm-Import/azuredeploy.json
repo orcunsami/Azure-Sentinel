@@ -23,7 +23,24 @@
                 ]
             }
         ],
-        "lastUpdateTime": "2026-12-25T00:00:00.000Z"
+        "lastUpdateTime": "2026-12-25T00:00:00.000Z",
+        "prerequisites": [
+            "A Microsoft Sentinel workspace.",
+            "Permission to deploy resources and assign roles.",
+            "A SOCRadar API key and Company ID."
+        ],
+        "postDeployment": [
+            "Check that a playbook run succeeded.",
+            "Wait about 20 to 30 minutes for incidents."
+        ],
+        "entities": [
+            "Ip",
+            "DnsResolution",
+            "Url"
+        ],
+        "tags": [
+            "Threat Intelligence"
+        ]
     },
     "parameters": {
         "PlaybookName": {
@@ -4294,7 +4311,7 @@
         },
         "statusFilter": {
             "type": "string",
-            "value": "[concat(if(variables('importEveryStatus'), 'All statuses', concat('Statuses: ', if(variables('importSelectOpen'), 'Open ', ''), if(variables('importSelectOnHold'), 'On hold ', ''), if(variables('importSelectClosed'), 'Closed', ''))), ' | severities: ', if(variables('importEverySeverity'), 'all', 'selected'))]"
+            "value": "[concat(if(variables('importEveryStatus'), 'All statuses', concat('Statuses: ', if(variables('importSelectOpen'), 'Open ', ''), if(variables('importSelectOnHold'), 'On hold ', ''), if(variables('importSelectClosed'), 'Closed', ''))))]"
         },
         "auditLoggingEnabled": {
             "type": "bool",

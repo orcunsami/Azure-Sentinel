@@ -2,7 +2,7 @@
   "Name": "SOCRadar",
   "Author": "SOCRadar - integration@socradar.io",
   "Logo": "<img src=\"https://raw.githubusercontent.com/Azure/Azure-Sentinel/master/Logos/socradar.svg\" width=\"75px\" height=\"75px\">",
-  "Description": "The [SOCRadar](https://socradar.io/) solution brings SOCRadar alarms into Microsoft Sentinel as incidents. The incidents also appear in Microsoft Defender. Closed incidents can update the alarm in SOCRadar.",
+  "Description": "The [SOCRadar](https://socradar.io/) solution brings SOCRadar alarms into Microsoft Sentinel as incidents. By default, the incidents also appear in Microsoft Defender when the workspace is connected to it. Closed incidents can update the alarm in SOCRadar.",
   "WorkbookBladeDescription": "This solution installs a workbook to visualize SOCRadar alarm data imported into Microsoft Sentinel.",
   "HuntingQueryBladeDescription": "This solution installs hunting queries to help investigate SOCRadar alarm data in Microsoft Sentinel.",
   "AnalyticalRuleBladeDescription": "This solution installs analytic rule templates to detect critical SOCRadar alarms, alarm volume anomalies, and sync failures.",

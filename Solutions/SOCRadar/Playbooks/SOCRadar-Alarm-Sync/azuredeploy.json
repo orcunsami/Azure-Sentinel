@@ -21,7 +21,20 @@
                 ]
             }
         ],
-        "lastUpdateTime": "2026-12-25T00:00:00.000Z"
+        "lastUpdateTime": "2026-12-25T00:00:00.000Z",
+        "prerequisites": [
+            "A Microsoft Sentinel workspace.",
+            "Permission to deploy resources and assign roles.",
+            "A SOCRadar API key and Company ID."
+        ],
+        "postDeployment": [
+            "Close a SOCRadar incident with a classification. This changes the real alarm in SOCRadar.",
+            "After the next run, check the alarm status in SOCRadar."
+        ],
+        "entities": [],
+        "tags": [
+            "Threat Intelligence"
+        ]
     },
     "parameters": {
         "PlaybookName": {

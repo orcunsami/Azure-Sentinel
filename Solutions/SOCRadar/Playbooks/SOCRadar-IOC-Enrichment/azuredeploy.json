@@ -2,6 +2,25 @@
     "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
     "contentVersion": "1.0.0.0",
     "metadata": {
+        "prerequisites": [
+            "A Microsoft Sentinel workspace.",
+            "Permission to deploy resources and assign roles.",
+            "A SOCRadar API key that is entitled to IOC Enrichment."
+        ],
+        "postDeployment": [
+            "Give Microsoft Sentinel permission to run the playbook.",
+            "Create an automation rule with the trigger When incident is created that runs this playbook.",
+            "Check the comments on the next new incident."
+        ],
+        "entities": [
+            "Ip",
+            "DnsResolution",
+            "Url",
+            "FileHash"
+        ],
+        "tags": [
+            "Threat Intelligence"
+        ],
         "title": "SOCRadar-IOC-Enrichment",
         "description": "Looks up incident entities in SOCRadar IOC Enrichment. Adds the result as an incident comment.",
         "version": "1.0.0",
@@ -159,6 +178,9 @@
                         },
                         "MaxIndicators": {
                             "type": "Int"
+                        },
+                        "ManagementEndpoint": {
+                            "type": "String"
                         }
                     },
                     "triggers": {
@@ -392,18 +414,14 @@
                                             },
                                             "runAfter": {}
                                         },
-                                        "Get_Incident": {
-                                            "type": "ApiConnection",
+                                        "Get_Incident_Entities": {
+                                            "type": "Http",
                                             "inputs": {
-                                                "host": {
-                                                    "connection": {
-                                                        "name": "@parameters('$connections')['azuresentinel']['connectionId']"
-                                                    }
-                                                },
-                                                "method": "post",
-                                                "path": "/Incidents",
-                                                "body": {
-                                                    "incidentArmId": "@triggerBody()?['object']?['id']"
+                                                "method": "POST",
+                                                "uri": "@{concat(parameters('ManagementEndpoint'), substring(triggerBody()?['object']?['id'], 1), '/entities?api-version=2024-03-01')}",
+                                                "authentication": {
+                                                    "type": "ManagedServiceIdentity",
+                                                    "audience": "@{parameters('ManagementEndpoint')}"
                                                 }
                                             },
                                             "runAfter": {
@@ -415,16 +433,10 @@
                                         "Filter_Reread": {
                                             "type": "Query",
                                             "inputs": {
-                                                "from": "@coalesce(body('Get_Incident')?['properties']?['relatedEntities'], json('[]'))",
+                                                "from": "@coalesce(body('Get_Incident_Entities')?['entities'], json('[]'))",
                                                 "where": "@and(not(empty(concat(coalesce(item()?['properties']?['address'], ''), coalesce(item()?['properties']?['domainName'], ''), coalesce(item()?['properties']?['url'], ''), coalesce(item()?['properties']?['hashValue'], '')))), not(startsWith(toLower(coalesce(item()?['properties']?['url'], '')), 'https://platform.socradar.com/')), not(startsWith(toLower(coalesce(item()?['properties']?['url'], '')), 'http://platform.socradar.com/')))"
                                             },
-                                            "runAfter": {
-                                                "Get_Incident": [
-                                                    "Succeeded",
-                                                    "Failed",
-                                                    "TimedOut"
-                                                ]
-                                            }
+                                            "runAfter": {"Set_Lookup_Failed": ["Succeeded"]}
                                         },
                                         "Set_Reread_Indicators": {
                                             "type": "SetVariable",
@@ -442,13 +454,9 @@
                                             "type": "SetVariable",
                                             "inputs": {
                                                 "name": "LookupFailed",
-                                                "value": "@not(equals(actions('Get_Incident')?['status'], 'Succeeded'))"
+                                                "value": "@not(equals(actions('Get_Incident_Entities')?['status'], 'Succeeded'))"
                                             },
-                                            "runAfter": {
-                                                "Set_Reread_Indicators": [
-                                                    "Succeeded"
-                                                ]
-                                            }
+                                            "runAfter": {"Get_Incident_Entities": ["Succeeded", "Failed", "TimedOut"]}
                                         }
                                     },
                                     "runAfter": {}
@@ -700,7 +708,7 @@
                                                                 "and": [
                                                                     {
                                                                         "greaterOrEquals": [
-                                                                            "@coalesce(first(body('Enrich_IOC')?['details']?['score']), 0)",
+                                                                            "@coalesce(first(coalesce(body('Enrich_IOC')?['details']?['score'], json('[]'))), 0)",
                                                                             "@parameters('RiskScoreThreshold')"
                                                                         ]
                                                                     },
@@ -715,7 +723,7 @@
                                                                                 },
                                                                                 {
                                                                                     "equals": [
-                                                                                        "@coalesce(first(body('Enrich_IOC')?['details']?['score']), 0)",
+                                                                                        "@coalesce(first(coalesce(body('Enrich_IOC')?['details']?['score'], json('[]'))), 0)",
                                                                                         0
                                                                                     ]
                                                                                 }
@@ -737,7 +745,7 @@
                                                                         "path": "/Incidents/Comment",
                                                                         "body": {
                                                                             "incidentArmId": "@triggerBody()?['object']?['id']",
-                                                                            "message": "<h3>SOCRadar IOC Enrichment</h3><b>Indicator:</b> @{replace(replace(replace(coalesce(body('Enrich_IOC')?['details']?['name'], outputs('Get_Indicator_Value')), '&', '&amp;'), '<', '&lt;'), '>', '&gt;')} (@{coalesce(body('Enrich_IOC')?['details']?['object_type'], 'unknown')})<br><b>Risk Score:</b> @{coalesce(first(body('Enrich_IOC')?['details']?['score']), 0)} / 100<br><b>Signal Strength:</b> @{if(empty(string(body('Enrich_IOC')?['details']?['ioc_signal_strength'])), 'N/A', string(body('Enrich_IOC')?['details']?['ioc_signal_strength']))}<br><b>Whitelisted:</b> @{coalesce(body('Enrich_IOC')?['details']?['is_whitelisted'], false)}<br><b>Categories:</b> malware=@{coalesce(body('Enrich_IOC')?['categorization']?['malware'], false)}, threat_actor=@{coalesce(body('Enrich_IOC')?['categorization']?['threat_actor'], false)}, tor=@{coalesce(body('Enrich_IOC')?['categorization']?['tor'], false)}, vpn=@{coalesce(body('Enrich_IOC')?['categorization']?['vpn'], false)}, proxy=@{coalesce(body('Enrich_IOC')?['categorization']?['proxy'], false)}, scanner=@{coalesce(body('Enrich_IOC')?['categorization']?['scanner'], false)}<br><b>Threat Actors:</b> @{if(empty(body('Select_ThreatActor_Names')), 'None', join(body('Select_ThreatActor_Names'), ', '))}<br><b>Malware:</b> @{if(empty(body('Select_Malware_Names')), 'None', join(body('Select_Malware_Names'), ', '))}<br><b>Campaign:</b> @{if(empty(string(body('Enrich_IOC')?['top_classifications']?['campaign'])), 'N/A', string(body('Enrich_IOC')?['top_classifications']?['campaign']))}<br><b>Geo / ASN:</b> @{coalesce(body('Enrich_IOC')?['details']?['extra_info']?['city_name'], 'N/A')}, @{coalesce(body('Enrich_IOC')?['details']?['extra_info']?['region_name'], 'N/A')} (@{coalesce(body('Enrich_IOC')?['details']?['extra_info']?['asn_name'], 'N/A')})<br><b>Feed Sources:</b> @{length(coalesce(body('Enrich_IOC')?['details']?['feed_source_list'], json('[]')))}<br><b>VirusTotal:</b> @{coalesce(body('Enrich_IOC')?['details']?['vt_link'], 'N/A')}<br><i>Powered by SOCRadar IOC Enrichment</i>"
+                                                                            "message": "<h3>SOCRadar IOC Enrichment</h3><b>Indicator:</b> @{replace(replace(replace(coalesce(body('Enrich_IOC')?['details']?['name'], outputs('Get_Indicator_Value')), '&', '&amp;'), '<', '&lt;'), '>', '&gt;')} (@{coalesce(body('Enrich_IOC')?['details']?['object_type'], 'unknown')})<br><b>Risk Score:</b> @{coalesce(first(coalesce(body('Enrich_IOC')?['details']?['score'], json('[]'))), 0)} / 100<br><b>Signal Strength:</b> @{if(empty(string(body('Enrich_IOC')?['details']?['ioc_signal_strength'])), 'N/A', string(body('Enrich_IOC')?['details']?['ioc_signal_strength']))}<br><b>Whitelisted:</b> @{coalesce(body('Enrich_IOC')?['details']?['is_whitelisted'], false)}<br><b>Categories:</b> malware=@{coalesce(body('Enrich_IOC')?['categorization']?['malware'], false)}, threat_actor=@{coalesce(body('Enrich_IOC')?['categorization']?['threat_actor'], false)}, tor=@{coalesce(body('Enrich_IOC')?['categorization']?['tor'], false)}, vpn=@{coalesce(body('Enrich_IOC')?['categorization']?['vpn'], false)}, proxy=@{coalesce(body('Enrich_IOC')?['categorization']?['proxy'], false)}, scanner=@{coalesce(body('Enrich_IOC')?['categorization']?['scanner'], false)}<br><b>Threat Actors:</b> @{if(empty(body('Select_ThreatActor_Names')), 'None', join(body('Select_ThreatActor_Names'), ', '))}<br><b>Malware:</b> @{if(empty(body('Select_Malware_Names')), 'None', join(body('Select_Malware_Names'), ', '))}<br><b>Campaign:</b> @{if(empty(string(body('Enrich_IOC')?['top_classifications']?['campaign'])), 'N/A', string(body('Enrich_IOC')?['top_classifications']?['campaign']))}<br><b>Geo / ASN:</b> @{coalesce(body('Enrich_IOC')?['details']?['extra_info']?['city_name'], 'N/A')}, @{coalesce(body('Enrich_IOC')?['details']?['extra_info']?['region_name'], 'N/A')} (@{coalesce(body('Enrich_IOC')?['details']?['extra_info']?['asn_name'], 'N/A')})<br><b>Feed Sources:</b> @{length(coalesce(body('Enrich_IOC')?['details']?['feed_source_list'], json('[]')))}<br><b>VirusTotal:</b> @{coalesce(body('Enrich_IOC')?['details']?['vt_link'], 'N/A')}<br><i>Powered by SOCRadar IOC Enrichment</i>"
                                                                         }
                                                                     },
                                                                     "runAfter": {}
@@ -763,7 +771,7 @@
                                                                     "Succeeded"
                                                                 ]
                                                             }
-                                                        }
+                                                        }, "Collect_Comment_Failure": {"type": "AppendToArrayVariable", "inputs": {"name": "FailedIndicators", "value": "@concat(outputs('Get_Indicator_Value'), ' (answered, but the comment could not be written)')"}, "runAfter": {"If_Has_Signal": ["Failed", "TimedOut"]}}
                                                     }
                                                 },
                                                 "Pending_202": {
@@ -854,7 +862,7 @@
                                         "path": "/Incidents/Comment",
                                         "body": {
                                             "incidentArmId": "@triggerBody()?['object']?['id']",
-                                            "message": "<h3>SOCRadar IOC Enrichment - summary</h3><b>Indicators submitted:</b> @{length(outputs('Build_Entity_List'))}<br><b>Awaiting first lookup:</b> @{length(variables('PendingIndicators'))}@{if(greater(length(variables('PendingIndicators')), 0), concat(' - ', join(variables('PendingIndicators'), ', ')), '')}<br><b>Below the risk threshold or whitelisted:</b> @{length(variables('NoSignalIndicators'))}@{if(greater(length(variables('NoSignalIndicators')), 0), concat(' - ', join(variables('NoSignalIndicators'), ', ')), '')}<br><b>Not enriched:</b> @{length(variables('FailedIndicators'))}@{if(greater(length(variables('FailedIndicators')), 0), concat(' - ', join(variables('FailedIndicators'), ', ')), '')}@{if(greater(length(variables('PendingIndicators')), 0), '<br>SOCRadar is still preparing the awaiting indicators. They were asked twice and no credit was used. Run this playbook on the incident again later.', '')}<br><i>Powered by SOCRadar IOC Enrichment</i>"
+                                            "message": "<h3>SOCRadar IOC Enrichment - summary</h3><b>Indicators submitted:</b> @{length(outputs('Build_Entity_List'))}<br><b>Awaiting first lookup:</b> @{length(variables('PendingIndicators'))}@{if(greater(length(variables('PendingIndicators')), 0), concat(' - ', replace(replace(replace(join(variables('PendingIndicators'), ', '), '&', '&amp;'), '<', '&lt;'), '>', '&gt;')), '')}<br><b>Below the risk threshold or whitelisted:</b> @{length(variables('NoSignalIndicators'))}@{if(greater(length(variables('NoSignalIndicators')), 0), concat(' - ', replace(replace(replace(join(variables('NoSignalIndicators'), ', '), '&', '&amp;'), '<', '&lt;'), '>', '&gt;')), '')}<br><b>Not enriched:</b> @{length(variables('FailedIndicators'))}@{if(greater(length(variables('FailedIndicators')), 0), concat(' - ', replace(replace(replace(join(variables('FailedIndicators'), ', '), '&', '&amp;'), '<', '&lt;'), '>', '&gt;')), '')}@{if(greater(length(variables('PendingIndicators')), 0), '<br>SOCRadar is still preparing the awaiting indicators. The playbook looked them up twice. No credit was used. Run this playbook on the incident again later. A re-run looks up every indicator again and uses a credit for each answered one.', '')}<br><i>Powered by SOCRadar IOC Enrichment</i>"
                                         }
                                     },
                                     "runAfter": {}
@@ -872,7 +880,9 @@
                             "type": "Query",
                             "runAfter": {
                                 "Get_SOCRadar_Alarm_Entities": [
-                                    "Succeeded"
+                                    "Succeeded",
+                                    "Failed",
+                                    "TimedOut"
                                 ]
                             },
                             "inputs": {
@@ -911,6 +921,9 @@
                     },
                     "MaxIndicators": {
                         "value": "[parameters('MaxIndicators')]"
+                    },
+                    "ManagementEndpoint": {
+                        "value": "[environment().resourceManager]"
                     }
                 }
             },

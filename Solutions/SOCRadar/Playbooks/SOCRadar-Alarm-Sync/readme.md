@@ -7,8 +7,11 @@ Sends closed Microsoft Sentinel incidents back to SOCRadar. It sets the alarm st
 ## Prerequisites
 
 - A Microsoft Sentinel workspace with SOCRadar incidents
-- Permission to deploy resources and assign roles
-- Your SOCRadar API key and Company ID
+- **Owner**, or **Contributor** plus **User Access Administrator**, on the resource group
+- SOCRadar **Company** API key (**API & Integrations** > **API Management**)
+- Company ID (after `/company/` in the **API References** URLs)
+
+Runs every 5 minutes by default.
 
 ## Parameters
 
@@ -16,13 +19,14 @@ Sends closed Microsoft Sentinel incidents back to SOCRadar. It sets the alarm st
 |-----------|---------|---------|
 | `SOCRadarAPIKey`, `CompanyId` | required | Your SOCRadar account |
 | `WorkspaceName` | required | Your workspace |
+| `WorkspaceResourceGroup` | this resource group | Resource group of your workspace |
 | `PollingIntervalMinutes` | `5` | How often the playbook runs |
-| `SyncSeverity` | `true` | Sends a higher incident severity to SOCRadar. It never lowers severity. |
+| `SyncSeverity` | `true` | When an incident is closed, sends its severity to SOCRadar if it is higher. It never lowers severity. |
 | `SentinelRoleLevel` | `Responder` | Role of the playbook identity |
 
 ## Post-deployment steps
 
-1. Close a SOCRadar incident with a classification.
+1. Close a SOCRadar incident with a classification. This changes the real alarm in SOCRadar, so pick one that is ready to close.
 2. Wait for the next run.
 3. Check the alarm status in SOCRadar. The incident gets a `Synced` tag.
 

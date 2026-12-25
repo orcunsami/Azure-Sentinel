@@ -2,15 +2,15 @@
 
 Looks up the IP, domain, URL and file hash entities of an incident in SOCRadar. It adds the result as an incident comment.
 
+Every run adds a comment. If the incident has no entities yet, the playbook waits up to 6 minutes. If SOCRadar is still preparing an indicator, the playbook looks it up again after 3 minutes at no extra credit. An automation rule starts it.
+
 [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FAzure%2FAzure-Sentinel%2Fmaster%2FSolutions%2FSOCRadar%2FPlaybooks%2FSOCRadar-IOC-Enrichment%2Fazuredeploy.json)
 
 ## Prerequisites
 
 - A Microsoft Sentinel workspace
 - A SOCRadar API key that is entitled to IOC Enrichment
-- Recommended: your Company ID. It reads the related entities of a SOCRadar alarm.
-
-Every run adds a comment. If the incident has no entities yet, the playbook waits up to 6 minutes. SOCRadar may still be preparing an indicator. The playbook asks once more after 3 minutes. That wait costs no credit.
+- Recommended: your Company ID. The playbook uses it to read the related entities of a SOCRadar alarm.
 
 ## Parameters
 
@@ -18,17 +18,18 @@ Every run adds a comment. If the incident has no entities yet, the playbook wait
 |-----------|---------|---------|
 | `SOCRadarAPIKey`, `WorkspaceName` | required | Your account and workspace |
 | `SOCRadarIoCAPIKey` | empty | A separate key for IOC Enrichment |
-| `CompanyId` | empty | Reads related entities of a SOCRadar alarm |
-| `RiskScoreThreshold` | `0` | Lowest risk score that gets a comment |
-| `MaxIndicators` | `20` | Lookups per incident. Each lookup uses one API credit. |
+| `CompanyId` | empty | Recommended. Used to read the related entities of a SOCRadar alarm. |
+| `WorkspaceResourceGroup` | this resource group | Resource group of your workspace |
+| `RiskScoreThreshold` | `0` | Lowest risk score that gets its own comment. Lower scores are only listed in the summary comment. |
+| `MaxIndicators` | `20` | Lookups per incident. Each answered lookup uses one API credit. |
 | `SentinelServicePrincipalObjectId` | empty | Object ID of the **Azure Security Insights** service principal |
 
 ## Post-deployment steps
 
-1. Create an automation rule with the trigger **When incident is created**.
-2. Choose the action **Run playbook** and select this playbook.
-
-Microsoft Sentinel needs **Microsoft Sentinel Automation Contributor** on the playbook's resource group. You can set `SentinelServicePrincipalObjectId` during deployment. You can also use **Settings** > **Settings** > **Playbook permissions** in Microsoft Sentinel.
+1. Give Microsoft Sentinel permission to run the playbook. Open **Settings** > **Settings** > **Playbook permissions** > **Configure permissions**, select the playbook's resource group and select **Apply**. Skip this step if you set `SentinelServicePrincipalObjectId`.
+2. Create an automation rule with the trigger **When incident is created**.
+3. Choose the action **Run playbook** and select this playbook.
+4. Check the comments on the next new incident.
 
 This command shows the object ID of **Azure Security Insights**:
 

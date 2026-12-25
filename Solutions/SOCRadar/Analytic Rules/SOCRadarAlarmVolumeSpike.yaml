@@ -1,7 +1,7 @@
 id: 4a7b3c9e-2d15-4e8f-b6a3-9c2e7d5a1b4f
 name: SOCRadar Alarm Volume Spike
 description: |
-  'Detects unusual spikes in SOCRadar alarm volume that may indicate an active campaign, coordinated attack, or data breach. Triggers when the count of one alarm type in the last hour exceeds the 7-day hourly average of that type by more than 3x and is above 5.'
+  'Detects a spike in one SOCRadar alarm type. It triggers when the last hour has more than 5 alarms of that type and more than 3 times the 7-day hourly average.'
 severity: Medium
 status: Available
 requiredDataConnectors: []
@@ -33,5 +33,5 @@ entityMappings:
     fieldMappings:
       - identifier: Name
         columnName: AccountName
-version: 1.0.1
+version: 1.0.2
 kind: Scheduled

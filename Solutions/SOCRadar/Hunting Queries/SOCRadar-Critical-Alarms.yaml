@@ -1,10 +1,9 @@
 id: ffa80945-44de-4900-bda5-9f1410c60166
 name: SOCRadar Critical Alarms
 description: |
-  'Hunt for high and critical severity SOCRadar alarms that may require immediate attention.'
+  'Lists SOCRadar alarms with High or Critical severity.'
 description-detailed: |
-  'This query filters SOCRadar alarms to show only High and Critical severity items.
-  Use this to prioritize investigation of the most impactful threats detected by SOCRadar XTI platform.'
+  'Lists SOCRadar alarms with High or Critical severity.'
 requiredDataConnectors: []
 tactics:
   - Impact
@@ -21,4 +20,4 @@ query: |
   | where Severity in ("HIGH", "CRITICAL")
   | project TimeGenerated, AlarmId, Title, AlarmMainType, AlarmSubType, Severity, Status
   | order by TimeGenerated desc
-version: 1.0.1
+version: 1.0.2

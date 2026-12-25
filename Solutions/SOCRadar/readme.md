@@ -22,17 +22,18 @@ The Import playbook writes each alarm to a table. Scheduled analytics rules then
 ## Before you start
 
 - A Microsoft Sentinel workspace
-- Permission to deploy resources and assign roles
-- Your SOCRadar API key and Company ID
+- **Owner**, or **Contributor** plus **User Access Administrator**, on the resource group
+- SOCRadar **Company** API key (**API & Integrations** > **API Management**)
+- Company ID (after `/company/` in the **API References** URLs)
 
 ## Installation
 
-1. In Microsoft Sentinel, open **Content Hub**.
+1. In Microsoft Sentinel, open **Content hub**.
 2. Search for **SOCRadar** and select **Install**.
-3. Open **Configuration** > **Automation** > **Playbook templates**.
-4. Create the **SOCRadar-Alarm-Import** playbook. It also creates its tables, data collection resources and rules.
+3. Open **Configuration** > **Automation** and select the **Playbook templates** tab. In the Defender portal, **Configuration** is under **Microsoft Sentinel**.
+4. Create the **SOCRadar-Alarm-Import** playbook in the resource group of your workspace. Enter your API key, Company ID, workspace name and workspace location. It also creates a storage account, tables, data collection resources and rules.
 5. Optional: create **SOCRadar-Alarm-Sync** to send closed incidents back to SOCRadar.
-6. Optional: create **SOCRadar-IOC-Enrichment**. Then add an automation rule that runs it on new incidents.
+6. Optional: create **SOCRadar-IOC-Enrichment**. Then follow the post-deployment steps in its readme.
 
 ## What to expect after installation
 
@@ -44,13 +45,13 @@ The Import playbook writes each alarm to a table. Scheduled analytics rules then
 
 ## Upgrade from 3.0.2
 
-1. Update the solution in **Content Hub**.
+1. Update the solution in **Content hub**.
 2. Create the Import and Sync playbooks again from the new templates. Use the same names and workspace.
-3. Alarms from recent days may open a second incident once. Close the old ones.
+3. Alarms from recent days may open a second incident once. Add the tag `Synced` to the old incident, then close it. Without the tag, Sync also closes the alarm in SOCRadar.
 
 To change a playbook, deploy over it. Do not delete it and create it again with the same name: the role assignment fails.
 
-To keep the previous incident behaviour, set `IncidentMode` to `Direct`.
+To keep the previous incident behaviour, set `IncidentMode` to `Direct` and `ImportAllStatuses` to `false`.
 
 ## Playbooks
 
@@ -60,7 +61,7 @@ To keep the previous incident behaviour, set `IncidentMode` to `Direct`.
 | [SOCRadar-Alarm-Sync](Playbooks/SOCRadar-Alarm-Sync/readme.md) | Sends closed incidents back to SOCRadar |
 | [SOCRadar-IOC-Enrichment](Playbooks/SOCRadar-IOC-Enrichment/readme.md) | Adds SOCRadar indicator details to incidents |
 
-The solution also includes a workbook, 5 hunting queries and 3 analytics rule templates. In `AlertBacked` mode, leave **SOCRadar High or Critical Severity Alarm** disabled. Those alarms already have incidents.
+The solution also includes a workbook, 5 hunting queries and 3 analytics rule templates. The templates are separate from the 5 rules that Import creates. In `AlertBacked` mode, do not create a rule from **SOCRadar High or Critical Severity Alarm**. Those alarms already have incidents.
 
 ## Support
 

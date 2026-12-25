@@ -57,7 +57,7 @@
       "huntingQueryTemplateSpecName1": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('12a3dfda-ab80-4664-aed9-7f6f9f3b4a23')))]"
     },
     "huntingQueryObject2": {
-      "huntingQueryVersion2": "1.0.1",
+      "huntingQueryVersion2": "1.0.2",
       "_huntingQuerycontentId2": "ffa80945-44de-4900-bda5-9f1410c60166",
       "huntingQueryTemplateSpecName2": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('ffa80945-44de-4900-bda5-9f1410c60166')))]"
     },
@@ -78,18 +78,18 @@
     },
     "TemplateEmptyArray": "[json('[]')]",
     "analyticRuleObject1": {
-      "analyticRuleVersion1": "1.0.2",
+      "analyticRuleVersion1": "1.0.3",
       "_analyticRulecontentId1": "8f3e2c5a-7b91-4d6a-9e8f-1c4a2b5d7e3f",
       "analyticRuleId1": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '8f3e2c5a-7b91-4d6a-9e8f-1c4a2b5d7e3f')]",
       "analyticRuleTemplateSpecName1": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-ar-',uniquestring('8f3e2c5a-7b91-4d6a-9e8f-1c4a2b5d7e3f')))]",
-      "_analyticRulecontentProductId1": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','8f3e2c5a-7b91-4d6a-9e8f-1c4a2b5d7e3f','-', '1.0.2')))]"
+      "_analyticRulecontentProductId1": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','8f3e2c5a-7b91-4d6a-9e8f-1c4a2b5d7e3f','-', '1.0.3')))]"
     },
     "analyticRuleObject2": {
-      "analyticRuleVersion2": "1.0.1",
+      "analyticRuleVersion2": "1.0.2",
       "_analyticRulecontentId2": "4a7b3c9e-2d15-4e8f-b6a3-9c2e7d5a1b4f",
       "analyticRuleId2": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '4a7b3c9e-2d15-4e8f-b6a3-9c2e7d5a1b4f')]",
       "analyticRuleTemplateSpecName2": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-ar-',uniquestring('4a7b3c9e-2d15-4e8f-b6a3-9c2e7d5a1b4f')))]",
-      "_analyticRulecontentProductId2": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','4a7b3c9e-2d15-4e8f-b6a3-9c2e7d5a1b4f','-', '1.0.1')))]"
+      "_analyticRulecontentProductId2": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','4a7b3c9e-2d15-4e8f-b6a3-9c2e7d5a1b4f','-', '1.0.2')))]"
     },
     "analyticRuleObject3": {
       "analyticRuleVersion3": "1.0.1",
@@ -338,7 +338,7 @@
                 "tags": [
                   {
                     "name": "description",
-                    "value": "Hunt for high and critical severity SOCRadar alarms that may require immediate attention."
+                    "value": "Lists SOCRadar alarms with High or Critical severity."
                   },
                   {
                     "name": "tactics",
@@ -388,9 +388,9 @@
         "contentId": "[variables('huntingQueryObject2')._huntingQuerycontentId2]",
         "contentKind": "HuntingQuery",
         "displayName": "SOCRadar Critical Alarms",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject2')._huntingQuerycontentId2,'-', '1.0.1')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject2')._huntingQuerycontentId2,'-', '1.0.1')))]",
-        "version": "1.0.1"
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject2')._huntingQuerycontentId2,'-', '1.0.2')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject2')._huntingQuerycontentId2,'-', '1.0.2')))]",
+        "version": "1.0.2"
       }
     },
     {
@@ -671,7 +671,7 @@
               "kind": "Scheduled",
               "location": "[parameters('workspace-location')]",
               "properties": {
-                "description": "Detects SOCRadar alarms with High or Critical severity levels that require immediate attention. These alarms typically indicate active threats such as credential exposure, ransomware mentions, or targeted attacks against the organization.",
+                "description": "Detects open SOCRadar alarms with High or Critical severity.",
                 "displayName": "SOCRadar High or Critical Severity Alarm",
                 "enabled": false,
                 "query": "SOCRadar_Alarms_CL\n| where Severity in (\"HIGH\", \"CRITICAL\")\n| where Status == \"OPEN\"\n| extend AlarmUrl = strcat(\"https://platform.socradar.com/app/company/\", CompanyId, \"/alarm-management?tab=approved&field=alarmId&operator=equals&value=\", AlarmId)\n| extend AccountName = tostring(AlarmId)\n| project TimeGenerated, AlarmId, Title, AlarmMainType, AlarmSubType, Severity, Status, AlarmUrl, AccountName\n",
@@ -694,26 +694,26 @@
                 ],
                 "entityMappings": [
                   {
+                    "entityType": "Malware",
                     "fieldMappings": [
                       {
-                        "columnName": "AlarmMainType",
-                        "identifier": "Name"
+                        "identifier": "Name",
+                        "columnName": "AlarmMainType"
                       },
                       {
-                        "columnName": "AlarmSubType",
-                        "identifier": "Category"
+                        "identifier": "Category",
+                        "columnName": "AlarmSubType"
                       }
-                    ],
-                    "entityType": "Malware"
+                    ]
                   },
                   {
+                    "entityType": "URL",
                     "fieldMappings": [
                       {
-                        "columnName": "AlarmUrl",
-                        "identifier": "Url"
+                        "identifier": "Url",
+                        "columnName": "AlarmUrl"
                       }
-                    ],
-                    "entityType": "URL"
+                    ]
                   }
                 ]
               }
@@ -783,7 +783,7 @@
               "kind": "Scheduled",
               "location": "[parameters('workspace-location')]",
               "properties": {
-                "description": "Detects unusual spikes in SOCRadar alarm volume that may indicate an active campaign, coordinated attack, or data breach. Triggers when the count of one alarm type in the last hour exceeds the 7-day hourly average of that type by more than 3x and is above 5.",
+                "description": "Detects a spike in one SOCRadar alarm type. It triggers when the last hour has more than 5 alarms of that type and more than 3 times the 7-day hourly average.",
                 "displayName": "SOCRadar Alarm Volume Spike",
                 "enabled": false,
                 "query": "let baseline = SOCRadar_Alarms_CL\n| where TimeGenerated > ago(7d) and TimeGenerated < ago(1h)\n| summarize AvgHourly = count() / 168.0 by AlarmMainType;\nSOCRadar_Alarms_CL\n| where TimeGenerated > ago(1h)\n| summarize RecentCount = count() by AlarmMainType\n| join kind=leftouter baseline on AlarmMainType\n| extend BaselineAvg = coalesce(AvgHourly, 0.0)\n| where RecentCount > (BaselineAvg * 3) and RecentCount > 5\n| extend SpikeRatio = iff(BaselineAvg > 0, round(RecentCount / BaselineAvg, 2), real(null))\n| extend timestamp = now()\n| extend AccountName = AlarmMainType\n",
@@ -806,13 +806,13 @@
                 ],
                 "entityMappings": [
                   {
+                    "entityType": "Malware",
                     "fieldMappings": [
                       {
-                        "columnName": "AccountName",
-                        "identifier": "Name"
+                        "identifier": "Name",
+                        "columnName": "AccountName"
                       }
-                    ],
-                    "entityType": "Malware"
+                    ]
                   }
                 ]
               }
@@ -903,13 +903,13 @@
                 ],
                 "entityMappings": [
                   {
+                    "entityType": "Account",
                     "fieldMappings": [
                       {
-                        "columnName": "AccountName",
-                        "identifier": "Name"
+                        "identifier": "Name",
+                        "columnName": "AccountName"
                       }
-                    ],
-                    "entityType": "Account"
+                    ]
                   }
                 ]
               }
@@ -5190,7 +5190,24 @@
                 ]
               }
             ],
-            "lastUpdateTime": "2026-12-25T00:00:00Z"
+            "lastUpdateTime": "2026-12-25T00:00:00Z",
+            "prerequisites": [
+              "A Microsoft Sentinel workspace.",
+              "Permission to deploy resources and assign roles.",
+              "A SOCRadar API key and Company ID."
+            ],
+            "postDeployment": [
+              "Check that a playbook run succeeded.",
+              "Wait about 20 to 30 minutes for incidents."
+            ],
+            "entities": [
+              "Ip",
+              "DnsResolution",
+              "Url"
+            ],
+            "tags": [
+              "Threat Intelligence"
+            ]
           }
         },
         "packageKind": "Solution",
@@ -6066,7 +6083,19 @@
                 ]
               }
             ],
-            "lastUpdateTime": "2026-12-25T00:00:00Z"
+            "lastUpdateTime": "2026-12-25T00:00:00Z",
+            "prerequisites": [
+              "A Microsoft Sentinel workspace.",
+              "Permission to deploy resources and assign roles.",
+              "A SOCRadar API key and Company ID."
+            ],
+            "postDeployment": [
+              "Close a SOCRadar incident with a classification. This changes the real alarm in SOCRadar.",
+              "After the next run, check the alarm status in SOCRadar."
+            ],
+            "tags": [
+              "Threat Intelligence"
+            ]
           }
         },
         "packageKind": "Solution",
@@ -6235,6 +6264,9 @@
                     },
                     "MaxIndicators": {
                       "type": "Int"
+                    },
+                    "ManagementEndpoint": {
+                      "type": "String"
                     }
                   },
                   "triggers": {
@@ -6462,18 +6494,14 @@
                                 }
                               }
                             },
-                            "Get_Incident": {
-                              "type": "ApiConnection",
+                            "Get_Incident_Entities": {
+                              "type": "Http",
                               "inputs": {
-                                "host": {
-                                  "connection": {
-                                    "name": "@parameters('$connections')['azuresentinel']['connectionId']"
-                                  }
-                                },
-                                "method": "post",
-                                "path": "/Incidents",
-                                "body": {
-                                  "incidentArmId": "@triggerBody()?['object']?['id']"
+                                "method": "POST",
+                                "uri": "@{concat(parameters('ManagementEndpoint'), substring(triggerBody()?['object']?['id'], 1), '/entities?api-version=2024-03-01')}",
+                                "authentication": {
+                                  "type": "ManagedServiceIdentity",
+                                  "audience": "@{parameters('ManagementEndpoint')}"
                                 }
                               },
                               "runAfter": {
@@ -6485,14 +6513,12 @@
                             "Filter_Reread": {
                               "type": "Query",
                               "inputs": {
-                                "from": "@coalesce(body('Get_Incident')?['properties']?['relatedEntities'], json('[]'))",
+                                "from": "@coalesce(body('Get_Incident_Entities')?['entities'], json('[]'))",
                                 "where": "@and(not(empty(concat(coalesce(item()?['properties']?['address'], ''), coalesce(item()?['properties']?['domainName'], ''), coalesce(item()?['properties']?['url'], ''), coalesce(item()?['properties']?['hashValue'], '')))), not(startsWith(toLower(coalesce(item()?['properties']?['url'], '')), 'https://platform.socradar.com/')), not(startsWith(toLower(coalesce(item()?['properties']?['url'], '')), 'http://platform.socradar.com/')))"
                               },
                               "runAfter": {
-                                "Get_Incident": [
-                                  "Succeeded",
-                                  "Failed",
-                                  "TimedOut"
+                                "Set_Lookup_Failed": [
+                                  "Succeeded"
                                 ]
                               }
                             },
@@ -6512,11 +6538,13 @@
                               "type": "SetVariable",
                               "inputs": {
                                 "name": "LookupFailed",
-                                "value": "@not(equals(actions('Get_Incident')?['status'], 'Succeeded'))"
+                                "value": "@not(equals(actions('Get_Incident_Entities')?['status'], 'Succeeded'))"
                               },
                               "runAfter": {
-                                "Set_Reread_Indicators": [
-                                  "Succeeded"
+                                "Get_Incident_Entities": [
+                                  "Succeeded",
+                                  "Failed",
+                                  "TimedOut"
                                 ]
                               }
                             }
@@ -6753,7 +6781,7 @@
                                             "and": [
                                               {
                                                 "greaterOrEquals": [
-                                                  "@coalesce(first(body('Enrich_IOC')?['details']?['score']), 0)",
+                                                  "@coalesce(first(coalesce(body('Enrich_IOC')?['details']?['score'], json('[]'))), 0)",
                                                   "@parameters('RiskScoreThreshold')"
                                                 ]
                                               },
@@ -6768,7 +6796,7 @@
                                                     },
                                                     {
                                                       "equals": [
-                                                        "@coalesce(first(body('Enrich_IOC')?['details']?['score']), 0)",
+                                                        "@coalesce(first(coalesce(body('Enrich_IOC')?['details']?['score'], json('[]'))), 0)",
                                                         0
                                                       ]
                                                     }
@@ -6790,7 +6818,7 @@
                                                 "path": "/Incidents/Comment",
                                                 "body": {
                                                   "incidentArmId": "@triggerBody()?['object']?['id']",
-                                                  "message": "<h3>SOCRadar IOC Enrichment</h3><b>Indicator:</b> @{replace(replace(replace(coalesce(body('Enrich_IOC')?['details']?['name'], outputs('Get_Indicator_Value')), '&', '&amp;'), '<', '&lt;'), '>', '&gt;')} (@{coalesce(body('Enrich_IOC')?['details']?['object_type'], 'unknown')})<br><b>Risk Score:</b> @{coalesce(first(body('Enrich_IOC')?['details']?['score']), 0)} / 100<br><b>Signal Strength:</b> @{if(empty(string(body('Enrich_IOC')?['details']?['ioc_signal_strength'])), 'N/A', string(body('Enrich_IOC')?['details']?['ioc_signal_strength']))}<br><b>Whitelisted:</b> @{coalesce(body('Enrich_IOC')?['details']?['is_whitelisted'], false)}<br><b>Categories:</b> malware=@{coalesce(body('Enrich_IOC')?['categorization']?['malware'], false)}, threat_actor=@{coalesce(body('Enrich_IOC')?['categorization']?['threat_actor'], false)}, tor=@{coalesce(body('Enrich_IOC')?['categorization']?['tor'], false)}, vpn=@{coalesce(body('Enrich_IOC')?['categorization']?['vpn'], false)}, proxy=@{coalesce(body('Enrich_IOC')?['categorization']?['proxy'], false)}, scanner=@{coalesce(body('Enrich_IOC')?['categorization']?['scanner'], false)}<br><b>Threat Actors:</b> @{if(empty(body('Select_ThreatActor_Names')), 'None', join(body('Select_ThreatActor_Names'), ', '))}<br><b>Malware:</b> @{if(empty(body('Select_Malware_Names')), 'None', join(body('Select_Malware_Names'), ', '))}<br><b>Campaign:</b> @{if(empty(string(body('Enrich_IOC')?['top_classifications']?['campaign'])), 'N/A', string(body('Enrich_IOC')?['top_classifications']?['campaign']))}<br><b>Geo / ASN:</b> @{coalesce(body('Enrich_IOC')?['details']?['extra_info']?['city_name'], 'N/A')}, @{coalesce(body('Enrich_IOC')?['details']?['extra_info']?['region_name'], 'N/A')} (@{coalesce(body('Enrich_IOC')?['details']?['extra_info']?['asn_name'], 'N/A')})<br><b>Feed Sources:</b> @{length(coalesce(body('Enrich_IOC')?['details']?['feed_source_list'], json('[]')))}<br><b>VirusTotal:</b> @{coalesce(body('Enrich_IOC')?['details']?['vt_link'], 'N/A')}<br><i>Powered by SOCRadar IOC Enrichment</i>"
+                                                  "message": "<h3>SOCRadar IOC Enrichment</h3><b>Indicator:</b> @{replace(replace(replace(coalesce(body('Enrich_IOC')?['details']?['name'], outputs('Get_Indicator_Value')), '&', '&amp;'), '<', '&lt;'), '>', '&gt;')} (@{coalesce(body('Enrich_IOC')?['details']?['object_type'], 'unknown')})<br><b>Risk Score:</b> @{coalesce(first(coalesce(body('Enrich_IOC')?['details']?['score'], json('[]'))), 0)} / 100<br><b>Signal Strength:</b> @{if(empty(string(body('Enrich_IOC')?['details']?['ioc_signal_strength'])), 'N/A', string(body('Enrich_IOC')?['details']?['ioc_signal_strength']))}<br><b>Whitelisted:</b> @{coalesce(body('Enrich_IOC')?['details']?['is_whitelisted'], false)}<br><b>Categories:</b> malware=@{coalesce(body('Enrich_IOC')?['categorization']?['malware'], false)}, threat_actor=@{coalesce(body('Enrich_IOC')?['categorization']?['threat_actor'], false)}, tor=@{coalesce(body('Enrich_IOC')?['categorization']?['tor'], false)}, vpn=@{coalesce(body('Enrich_IOC')?['categorization']?['vpn'], false)}, proxy=@{coalesce(body('Enrich_IOC')?['categorization']?['proxy'], false)}, scanner=@{coalesce(body('Enrich_IOC')?['categorization']?['scanner'], false)}<br><b>Threat Actors:</b> @{if(empty(body('Select_ThreatActor_Names')), 'None', join(body('Select_ThreatActor_Names'), ', '))}<br><b>Malware:</b> @{if(empty(body('Select_Malware_Names')), 'None', join(body('Select_Malware_Names'), ', '))}<br><b>Campaign:</b> @{if(empty(string(body('Enrich_IOC')?['top_classifications']?['campaign'])), 'N/A', string(body('Enrich_IOC')?['top_classifications']?['campaign']))}<br><b>Geo / ASN:</b> @{coalesce(body('Enrich_IOC')?['details']?['extra_info']?['city_name'], 'N/A')}, @{coalesce(body('Enrich_IOC')?['details']?['extra_info']?['region_name'], 'N/A')} (@{coalesce(body('Enrich_IOC')?['details']?['extra_info']?['asn_name'], 'N/A')})<br><b>Feed Sources:</b> @{length(coalesce(body('Enrich_IOC')?['details']?['feed_source_list'], json('[]')))}<br><b>VirusTotal:</b> @{coalesce(body('Enrich_IOC')?['details']?['vt_link'], 'N/A')}<br><i>Powered by SOCRadar IOC Enrichment</i>"
                                                 }
                                               }
                                             }
@@ -6812,6 +6840,19 @@
                                             ],
                                             "Select_Malware_Names": [
                                               "Succeeded"
+                                            ]
+                                          }
+                                        },
+                                        "Collect_Comment_Failure": {
+                                          "type": "AppendToArrayVariable",
+                                          "inputs": {
+                                            "name": "FailedIndicators",
+                                            "value": "@concat(outputs('Get_Indicator_Value'), ' (answered, but the comment could not be written)')"
+                                          },
+                                          "runAfter": {
+                                            "If_Has_Signal": [
+                                              "Failed",
+                                              "TimedOut"
                                             ]
                                           }
                                         }
@@ -6900,7 +6941,7 @@
                             "path": "/Incidents/Comment",
                             "body": {
                               "incidentArmId": "@triggerBody()?['object']?['id']",
-                              "message": "<h3>SOCRadar IOC Enrichment - summary</h3><b>Indicators submitted:</b> @{length(outputs('Build_Entity_List'))}<br><b>Awaiting first lookup:</b> @{length(variables('PendingIndicators'))}@{if(greater(length(variables('PendingIndicators')), 0), concat(' - ', join(variables('PendingIndicators'), ', ')), '')}<br><b>Below the risk threshold or whitelisted:</b> @{length(variables('NoSignalIndicators'))}@{if(greater(length(variables('NoSignalIndicators')), 0), concat(' - ', join(variables('NoSignalIndicators'), ', ')), '')}<br><b>Not enriched:</b> @{length(variables('FailedIndicators'))}@{if(greater(length(variables('FailedIndicators')), 0), concat(' - ', join(variables('FailedIndicators'), ', ')), '')}@{if(greater(length(variables('PendingIndicators')), 0), '<br>SOCRadar is still preparing the awaiting indicators. They were asked twice and no credit was used. Run this playbook on the incident again later.', '')}<br><i>Powered by SOCRadar IOC Enrichment</i>"
+                              "message": "<h3>SOCRadar IOC Enrichment - summary</h3><b>Indicators submitted:</b> @{length(outputs('Build_Entity_List'))}<br><b>Awaiting first lookup:</b> @{length(variables('PendingIndicators'))}@{if(greater(length(variables('PendingIndicators')), 0), concat(' - ', replace(replace(replace(join(variables('PendingIndicators'), ', '), '&', '&amp;'), '<', '&lt;'), '>', '&gt;')), '')}<br><b>Below the risk threshold or whitelisted:</b> @{length(variables('NoSignalIndicators'))}@{if(greater(length(variables('NoSignalIndicators')), 0), concat(' - ', replace(replace(replace(join(variables('NoSignalIndicators'), ', '), '&', '&amp;'), '<', '&lt;'), '>', '&gt;')), '')}<br><b>Not enriched:</b> @{length(variables('FailedIndicators'))}@{if(greater(length(variables('FailedIndicators')), 0), concat(' - ', replace(replace(replace(join(variables('FailedIndicators'), ', '), '&', '&amp;'), '<', '&lt;'), '>', '&gt;')), '')}@{if(greater(length(variables('PendingIndicators')), 0), '<br>SOCRadar is still preparing the awaiting indicators. The playbook looked them up twice. No credit was used. Run this playbook on the incident again later. A re-run looks up every indicator again and uses a credit for each answered one.', '')}<br><i>Powered by SOCRadar IOC Enrichment</i>"
                             }
                           }
                         }
@@ -6917,7 +6958,9 @@
                       "type": "Query",
                       "runAfter": {
                         "Get_SOCRadar_Alarm_Entities": [
-                          "Succeeded"
+                          "Succeeded",
+                          "Failed",
+                          "TimedOut"
                         ]
                       },
                       "inputs": {
@@ -6956,6 +6999,9 @@
                   },
                   "MaxIndicators": {
                     "value": "[[parameters('MaxIndicators')]"
+                  },
+                  "ManagementEndpoint": {
+                    "value": "[[environment().resourceManager]"
                   }
                 }
               },
@@ -7054,6 +7100,25 @@
             }
           ],
           "metadata": {
+            "prerequisites": [
+              "A Microsoft Sentinel workspace.",
+              "Permission to deploy resources and assign roles.",
+              "A SOCRadar API key that is entitled to IOC Enrichment."
+            ],
+            "postDeployment": [
+              "Give Microsoft Sentinel permission to run the playbook.",
+              "Create an automation rule with the trigger When incident is created that runs this playbook.",
+              "Check the comments on the next new incident."
+            ],
+            "entities": [
+              "Ip",
+              "DnsResolution",
+              "Url",
+              "FileHash"
+            ],
+            "tags": [
+              "Threat Intelligence"
+            ],
             "title": "SOCRadar-IOC-Enrichment",
             "description": "Looks up incident entities in SOCRadar IOC Enrichment. Adds the result as an incident comment.",
             "version": "1.0.0",
@@ -7092,7 +7157,7 @@
         "contentSchemaVersion": "3.0.0",
         "displayName": "SOCRadar",
         "publisherDisplayName": "SOCRadar",
-        "descriptionHtml": "<p><strong>Note:</strong> Please refer to the following before installing the solution:</p>\n<p>• Review the solution <a href=\"https://github.com/Azure/Azure-Sentinel/tree/master/Solutions/SOCRadar/ReleaseNotes.md\">Release Notes</a></p>\n<p>• There may be <a href=\"https://aka.ms/sentinelsolutionsknownissues\">known issues</a> pertaining to this Solution, please refer to them before installing.</p>\n<p>The <a href=\"https://socradar.io/\">SOCRadar</a> solution brings SOCRadar alarms into Microsoft Sentinel as incidents. The incidents also appear in Microsoft Defender. Closed incidents can update the alarm in SOCRadar.</p>\n<p><strong>Workbooks:</strong> 1, <strong>Analytic Rules:</strong> 3, <strong>Hunting Queries:</strong> 5, <strong>Playbooks:</strong> 3</p>\n<p><a href=\"https://aka.ms/azuresentinel\">Learn more about Microsoft Sentinel</a> | <a href=\"https://aka.ms/azuresentinelsolutionsdoc\">Learn more about Solutions</a></p>\n",
+        "descriptionHtml": "<p><strong>Note:</strong> Please refer to the following before installing the solution:</p>\n<p>• Review the solution <a href=\"https://github.com/Azure/Azure-Sentinel/tree/master/Solutions/SOCRadar/ReleaseNotes.md\">Release Notes</a></p>\n<p>• There may be <a href=\"https://aka.ms/sentinelsolutionsknownissues\">known issues</a> pertaining to this Solution, please refer to them before installing.</p>\n<p>The <a href=\"https://socradar.io/\">SOCRadar</a> solution brings SOCRadar alarms into Microsoft Sentinel as incidents. By default, the incidents also appear in Microsoft Defender when the workspace is connected to it. Closed incidents can update the alarm in SOCRadar.</p>\n<p><strong>Workbooks:</strong> 1, <strong>Analytic Rules:</strong> 3, <strong>Hunting Queries:</strong> 5, <strong>Playbooks:</strong> 3</p>\n<p><a href=\"https://aka.ms/azuresentinel\">Learn more about Microsoft Sentinel</a> | <a href=\"https://aka.ms/azuresentinelsolutionsdoc\">Learn more about Solutions</a></p>\n",
         "contentKind": "Solution",
         "contentProductId": "[variables('_solutioncontentProductId')]",
         "id": "[variables('_solutioncontentProductId')]",
