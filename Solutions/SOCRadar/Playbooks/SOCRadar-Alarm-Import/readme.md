@@ -35,7 +35,7 @@ Runs every 5 minutes by default.
 
 1. Wait for the next run, or run the playbook once.
 2. Check that the run succeeded. The first run can fail while role assignments are spreading. If it does, wait for the next run.
-3. In **Logs**, run `SOCRadar_Alarms_CL | take 10`: one row per imported alarm. No rows means no alarms in the lookback period. Incidents for open alarms follow in 20 to 30 minutes.
+3. In **Logs**, run `SOCRadar_Alarms_CL | take 10`: one row per imported alarm. No rows means no alarms in the lookback period. Incidents for open alarms follow in 20 to 30 minutes. Azure can cut very long text; `ContentTruncated` marks those rows.
 
 The playbook identity gets **Microsoft Sentinel Contributor** while `EnableIoCEnrichment` is `true`. It needs this role to write bookmarks. The **Responder** role cannot write them.
 
