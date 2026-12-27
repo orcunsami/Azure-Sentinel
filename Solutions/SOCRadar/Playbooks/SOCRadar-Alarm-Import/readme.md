@@ -29,6 +29,10 @@ Runs every 5 minutes by default.
 | `SentinelRoleLevel` | `Responder` | Used when `EnableIoCEnrichment` is `false` |
 | `EnableCredentialRule` | `true` | Creates incidents for credential and botnet alarms |
 | `DeploySampleAutomationRules` | `false` | Adds two example automation rules |
+| `DeployIocEnrichment` | `false` | Also installs the SOCRadar-IOC-Enrichment playbook |
+| `SOCRadarIoCAPIKey` | empty | Key for IOC Enrichment. Leave empty if your main key is entitled to it. |
+| `IocMaxIndicators` | `20` | Lookups per incident |
+| `IocRiskScoreThreshold` | `0` | Lowest risk score that gets its own comment |
 | `TableRetentionDays` | `365` | How long alarm data is kept |
 
 ## Post-deployment steps
@@ -43,9 +47,19 @@ The playbook rescans the last 5 days once a day, after 09:00 UTC. This picks up 
 
 To change the playbook, deploy over it. Do not delete it and create it again with the same name: the role assignment fails.
 
+## IOC Enrichment
+
+This option is off by default. Set `DeployIocEnrichment` to `true` when you create the playbook. To add it later, create the playbook again with the same values.
+
+Every 5 minutes it checks for new open SOCRadar incidents from the last hour. It looks up their IP, domain, URL and file hash entities in SOCRadar and adds the result as comments. No automation rule is needed.
+
+- It needs an API key that is entitled to IOC Enrichment. Each answered lookup uses one API credit.
+- Each incident gets the tag `SOCRadar-IOC-Enriched` and is looked up once.
+- To stop it, disable the **SOCRadar-IOC-Enrichment** playbook. Setting the option back to `false` does not remove it.
+
 ## Troubleshooting
 
-If a run failed, open it and then **Pagination_Loop**. `Unauthorized` on **Get_SOCRadar_Page** means the API key does not belong to this Company ID.
+If a run failed, open it and then **Pagination_Loop**. `Unauthorized` on **Get_SOCRadar_Page** means the API key does not belong to this Company ID. HTTP 402 in a **SOCRadar-IOC-Enrichment** run means the key has no entitlement or no credit.
 
 ## Screenshots
 
@@ -56,3 +70,7 @@ An incident:
 Alert fields in Logs:
 
 ![SOCRadar alert fields in Logs](images/example-alert-fields.png)
+
+IOC Enrichment comments:
+
+![SOCRadar IOC Enrichment comments on an incident](images/example-ioc-comment.png)
