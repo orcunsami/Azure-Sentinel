@@ -42,6 +42,16 @@ The Import playbook writes each alarm to a table. Scheduled analytics rules then
 - `Direct` mode incidents do not appear in Microsoft Defender.
 - IOC Enrichment is off by default. It uses SOCRadar API credits and needs an API key that is entitled to IOC Enrichment.
 
+## What the alarm table keeps
+
+`SOCRadar_Alarms_CL` stores `alarm_text` in `AlarmText`. `AlarmPayload` and `AlarmDetails` omit it. If your query used `AlarmPayload.alarm_text`, use `AlarmText` instead.
+
+- Rows above 1,000,000 bytes are shortened and marked `ContentTruncated=true`. Some alarm details can be lost; open the alarm in SOCRadar for the full data.
+- Azure clips any one value above 262,144 bytes.
+- Import checks up to 16 alarms per run. A capped run keeps its checkpoint window for later runs.
+- The first run after 09:00 UTC each day scans at least five days. Capped windows can grow up to 365 days.
+- The pagination loop can run for up to four hours.
+
 ## Upgrade from 3.0.2
 
 1. Update the solution in **Content hub**.

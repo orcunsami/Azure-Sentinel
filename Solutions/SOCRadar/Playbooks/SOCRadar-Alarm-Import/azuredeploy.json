@@ -14,13 +14,12 @@
         "releaseNotes": [
             {
                 "version": "1.1.0",
-                "title": "Alerts, new defaults and IOC enrichment",
+                "title": "Alarm import reliability and size limits",
                 "notes": [
-                    "Analytics rules create the incidents by default. They also appear in Microsoft Defender.",
-                    "All alarm statuses are imported by default. The alarm table keeps the alarm text. Azure can cut very long text; ContentTruncated marks those rows.",
-                    "Each incident description ends with a Log Analytics query.",
-                    "A daily scan picks up missed alarms.",
-                    "Can also install IOC Enrichment, which adds SOCRadar indicator details to new incidents."
+                    "Capped runs stop paging and hold the checkpoint window. The first run after 09:00 UTC scans at least five days; the loop can run for four hours.",
+                    "A failed alarm row write fails the run and holds the checkpoint window for retry.",
+                    "Rows above 1,000,000 bytes are shortened and marked ContentTruncated=true. Some alarm details can be lost; Azure clips one value above 262,144 bytes.",
+                    "AlarmText holds alarm_text. AlarmPayload and AlarmDetails omit it. Replace AlarmPayload.alarm_text in queries with AlarmText."
                 ]
             }
         ],
@@ -629,7 +628,7 @@
                         {
                             "name": "ContentTruncated",
                             "type": "boolean",
-                            "description": "Flags large Content, AlarmDetails, AlarmPayload or AlarmText values near the 64 KB field limit"
+                            "description": "Flags original text or JSON values above 64,000 characters; live per-string storage limit measured at 262,144 bytes"
                         }
                     ]
                 },
@@ -796,7 +795,7 @@
                         "destinations": [
                             "workspace"
                         ],
-                        "transformKql": "source | extend Content = AlarmPayload['content'] | extend AlarmDetails = AlarmPayload | extend ContentRemovedKeys = parse_json('[]') | extend ContentTruncated = (strlen(tostring(Content)) > 64000 or strlen(tostring(AlarmDetails)) > 64000 or strlen(tostring(AlarmPayload)) > 64000 or strlen(AlarmText) > 64000)",
+                        "transformKql": "source | extend Content = AlarmPayload['content'] | extend ContentTruncated = (strlen(tostring(Content)) > 64000 or strlen(tostring(AlarmPayload)) > 64000 or strlen(AlarmText) > 64000) | extend AlarmDetails = bag_remove_keys(AlarmPayload, parse_json('[\"alarm_text\",\"content\"]')) | extend AlarmPayload = bag_remove_keys(AlarmPayload, parse_json('[\"alarm_text\"]')) | extend ContentRemovedKeys = parse_json('[]')",
                         "outputStream": "Custom-SOCRadar_Alarms_CL"
                     }
                 ]
@@ -1039,7 +1038,7 @@
                         },
                         "Determine_Lookback": {
                             "type": "Compose",
-                            "inputs": "@if(empty(coalesce(body('Read_Checkpoint')?['LastRunUtc'], '')), parameters('InitialLookbackMinutes'), min(max(add(div(sub(ticks(utcNow()), ticks(coalesce(body('Read_Checkpoint')?['LastRunUtc'], utcNow()))), 600000000), 15), max(mul(parameters('PollingIntervalMinutes'), 6), 60), if(and(greaterOrEquals(ticks(utcNow()), ticks(concat(formatDateTime(utcNow(), 'yyyy-MM-dd'), 'T09:00:00Z'))), less(ticks(coalesce(body('Read_Checkpoint')?['LastRunUtc'], utcNow())), ticks(concat(formatDateTime(utcNow(), 'yyyy-MM-dd'), 'T09:00:00Z')))), 7200, 0)), 10080))",
+                            "inputs": "@if(empty(coalesce(body('Read_Checkpoint')?['LastRunUtc'], '')), parameters('InitialLookbackMinutes'), min(max(add(div(sub(ticks(utcNow()), ticks(coalesce(body('Read_Checkpoint')?['LastRunUtc'], utcNow()))), 600000000), if(equals(toLower(string(coalesce(body('Read_Checkpoint')?['Capped'], 'false'))), 'true'), 1, 15)), max(mul(parameters('PollingIntervalMinutes'), 6), 60), if(and(greaterOrEquals(ticks(utcNow()), ticks(concat(formatDateTime(utcNow(), 'yyyy-MM-dd'), 'T09:00:00Z'))), less(ticks(coalesce(body('Read_Checkpoint')?['LastRunUtc'], utcNow())), ticks(concat(formatDateTime(utcNow(), 'yyyy-MM-dd'), 'T09:00:00Z')))), 7200, 0)), if(equals(toLower(string(coalesce(body('Read_Checkpoint')?['Capped'], 'false'))), 'true'), 525600, 10080)))",
                             "runAfter": {
                                 "Check_Checkpoint_Read": [
                                     "Succeeded"
@@ -1320,10 +1319,10 @@
                         },
                         "Pagination_Loop": {
                             "type": "Until",
-                            "expression": "@greater(variables('page'), variables('total_pages'))",
+                            "expression": "@or(greater(variables('page'), variables('total_pages')), variables('capped'))",
                             "limit": {
                                 "count": 200,
-                                "timeout": "PT30M"
+                                "timeout": "PT4H"
                             },
                             "actions": {
                                 "Get_SOCRadar_Page": {
@@ -2365,21 +2364,7 @@
                                                                                 "type": "ManagedServiceIdentity",
                                                                                 "audience": "https://monitor.azure.com"
                                                                             },
-                                                                            "body": [
-                                                                                {
-                                                                                    "TimeGenerated": "@{utcNow()}",
-                                                                                    "AlarmId": "@{string(items('For_Each_Alarm')?['alarm_id'])}",
-                                                                                    "CompanyId": "@{parameters('CompanyId')}",
-                                                                                    "AlarmMainType": "@{coalesce(items('For_Each_Alarm')?['alarm_type_details']?['alarm_main_type'], 'Unknown')}",
-                                                                                    "AlarmSubType": "@{coalesce(items('For_Each_Alarm')?['alarm_type_details']?['alarm_sub_type'], 'Unknown')}",
-                                                                                    "Severity": "@{coalesce(items('For_Each_Alarm')?['alarm_risk_level'], 'MEDIUM')}",
-                                                                                    "Status": "@{coalesce(items('For_Each_Alarm')?['status'], 'OPEN')}",
-                                                                                    "Title": "@{coalesce(items('For_Each_Alarm')?['alarm_type_details']?['alarm_generic_title'], 'SOCRadar Alarm')}",
-                                                                                    "AlarmText": "@items('For_Each_Alarm')?['alarm_text']",
-                                                                                    "AlarmDate": "@{items('For_Each_Alarm')?['date']}",
-                                                                                    "AlarmPayload": "@items('For_Each_Alarm')"
-                                                                                }
-                                                                            ],
+                                                                            "body": "@createArray(if(greater(div(mul(length(base64(string(outputs('Compose_Direct_Alarm_Row')))),3),4),1000000),if(greater(div(mul(length(base64(string(outputs('Compose_Direct_Alarm_Row_250k')))),3),4),1000000),if(greater(div(mul(length(base64(string(outputs('Compose_Direct_Alarm_Row_65k')))),3),4),1000000),outputs('Compose_Direct_Alarm_Row_30k'),outputs('Compose_Direct_Alarm_Row_65k')),outputs('Compose_Direct_Alarm_Row_250k')),outputs('Compose_Direct_Alarm_Row')))",
                                                                             "retryPolicy": {
                                                                                 "type": "exponential",
                                                                                 "count": 3,
@@ -2387,7 +2372,91 @@
                                                                                 "maximumInterval": "PT1M"
                                                                             }
                                                                         },
+                                                                        "runAfter": {
+                                                                            "Compose_Direct_Alarm_Row_30k": [
+                                                                                "Succeeded"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "Compose_Direct_Alarm_Row": {
+                                                                        "type": "Compose",
+                                                                        "inputs": {
+                                                                            "TimeGenerated": "@{utcNow()}",
+                                                                            "AlarmId": "@{string(items('For_Each_Alarm')?['alarm_id'])}",
+                                                                            "CompanyId": "@{parameters('CompanyId')}",
+                                                                            "AlarmMainType": "@{coalesce(items('For_Each_Alarm')?['alarm_type_details']?['alarm_main_type'], 'Unknown')}",
+                                                                            "AlarmSubType": "@{coalesce(items('For_Each_Alarm')?['alarm_type_details']?['alarm_sub_type'], 'Unknown')}",
+                                                                            "Severity": "@{coalesce(items('For_Each_Alarm')?['alarm_risk_level'], 'MEDIUM')}",
+                                                                            "Status": "@{coalesce(items('For_Each_Alarm')?['status'], 'OPEN')}",
+                                                                            "Title": "@{coalesce(items('For_Each_Alarm')?['alarm_type_details']?['alarm_generic_title'], 'SOCRadar Alarm')}",
+                                                                            "AlarmDate": "@{items('For_Each_Alarm')?['date']}",
+                                                                            "AlarmText": "@items('For_Each_Alarm')?['alarm_text']",
+                                                                            "AlarmPayload": "@removeProperty(items('For_Each_Alarm'), 'alarm_text')"
+                                                                        },
                                                                         "runAfter": {}
+                                                                    },
+                                                                    "Compose_Direct_Alarm_Row_250k": {
+                                                                        "type": "Compose",
+                                                                        "inputs": {
+                                                                            "TimeGenerated": "@{utcNow()}",
+                                                                            "AlarmId": "@{string(items('For_Each_Alarm')?['alarm_id'])}",
+                                                                            "CompanyId": "@{parameters('CompanyId')}",
+                                                                            "AlarmMainType": "@{coalesce(items('For_Each_Alarm')?['alarm_type_details']?['alarm_main_type'], 'Unknown')}",
+                                                                            "AlarmSubType": "@{coalesce(items('For_Each_Alarm')?['alarm_type_details']?['alarm_sub_type'], 'Unknown')}",
+                                                                            "Severity": "@{coalesce(items('For_Each_Alarm')?['alarm_risk_level'], 'MEDIUM')}",
+                                                                            "Status": "@{coalesce(items('For_Each_Alarm')?['status'], 'OPEN')}",
+                                                                            "Title": "@{coalesce(items('For_Each_Alarm')?['alarm_type_details']?['alarm_generic_title'], 'SOCRadar Alarm')}",
+                                                                            "AlarmDate": "@{items('For_Each_Alarm')?['date']}",
+                                                                            "AlarmText": "@if(greater(length(string(items('For_Each_Alarm')?['alarm_text'])),250000),substring(string(items('For_Each_Alarm')?['alarm_text']),0,250000),items('For_Each_Alarm')?['alarm_text'])",
+                                                                            "AlarmPayload": "@setProperty(removeProperty(items('For_Each_Alarm'), 'alarm_text'), 'content', if(greater(length(string(coalesce(items('For_Each_Alarm')?['content'], ''))),250000),substring(string(coalesce(items('For_Each_Alarm')?['content'], '')),0,250000),string(coalesce(items('For_Each_Alarm')?['content'], ''))))"
+                                                                        },
+                                                                        "runAfter": {
+                                                                            "Compose_Direct_Alarm_Row": [
+                                                                                "Succeeded"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "Compose_Direct_Alarm_Row_30k": {
+                                                                        "type": "Compose",
+                                                                        "inputs": {
+                                                                            "TimeGenerated": "@{utcNow()}",
+                                                                            "AlarmId": "@{string(items('For_Each_Alarm')?['alarm_id'])}",
+                                                                            "CompanyId": "@{parameters('CompanyId')}",
+                                                                            "AlarmMainType": "@{coalesce(items('For_Each_Alarm')?['alarm_type_details']?['alarm_main_type'], 'Unknown')}",
+                                                                            "AlarmSubType": "@{coalesce(items('For_Each_Alarm')?['alarm_type_details']?['alarm_sub_type'], 'Unknown')}",
+                                                                            "Severity": "@{coalesce(items('For_Each_Alarm')?['alarm_risk_level'], 'MEDIUM')}",
+                                                                            "Status": "@{coalesce(items('For_Each_Alarm')?['status'], 'OPEN')}",
+                                                                            "Title": "@{coalesce(items('For_Each_Alarm')?['alarm_type_details']?['alarm_generic_title'], 'SOCRadar Alarm')}",
+                                                                            "AlarmDate": "@{items('For_Each_Alarm')?['date']}",
+                                                                            "AlarmText": "@if(greater(length(string(items('For_Each_Alarm')?['alarm_text'])),65000),substring(string(items('For_Each_Alarm')?['alarm_text']),0,65000),items('For_Each_Alarm')?['alarm_text'])",
+                                                                            "AlarmPayload": "@setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(json('{}'), 'alarm_asset', if(greater(length(string(coalesce(items('For_Each_Alarm')?['alarm_asset'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm')?['alarm_asset'], '')),0,1000),string(coalesce(items('For_Each_Alarm')?['alarm_asset'], '')))), 'tags', if(greater(length(string(coalesce(items('For_Each_Alarm')?['tags'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm')?['tags'], '')),0,1000),string(coalesce(items('For_Each_Alarm')?['tags'], '')))), 'phishing_domain', if(greater(length(string(coalesce(items('For_Each_Alarm')?['phishing_domain'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm')?['phishing_domain'], '')),0,1000),string(coalesce(items('For_Each_Alarm')?['phishing_domain'], '')))), 'ip_address', if(greater(length(string(coalesce(items('For_Each_Alarm')?['ip_address'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm')?['ip_address'], '')),0,1000),string(coalesce(items('For_Each_Alarm')?['ip_address'], '')))), 'score', if(greater(length(string(coalesce(items('For_Each_Alarm')?['score'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm')?['score'], '')),0,1000),string(coalesce(items('For_Each_Alarm')?['score'], '')))), 'phishing_keyword', if(greater(length(string(coalesce(items('For_Each_Alarm')?['phishing_keyword'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm')?['phishing_keyword'], '')),0,1000),string(coalesce(items('For_Each_Alarm')?['phishing_keyword'], '')))), 'compromised_domains', if(greater(length(string(coalesce(items('For_Each_Alarm')?['compromised_domains'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm')?['compromised_domains'], '')),0,1000),string(coalesce(items('For_Each_Alarm')?['compromised_domains'], '')))), 'compromised_ips', if(greater(length(string(coalesce(items('For_Each_Alarm')?['compromised_ips'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm')?['compromised_ips'], '')),0,1000),string(coalesce(items('For_Each_Alarm')?['compromised_ips'], '')))), 'malware_family', if(greater(length(string(coalesce(items('For_Each_Alarm')?['malware_family'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm')?['malware_family'], '')),0,1000),string(coalesce(items('For_Each_Alarm')?['malware_family'], '')))), 'malware_path', if(greater(length(string(coalesce(items('For_Each_Alarm')?['malware_path'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm')?['malware_path'], '')),0,1000),string(coalesce(items('For_Each_Alarm')?['malware_path'], '')))), 'content', if(greater(length(string(coalesce(items('For_Each_Alarm')?['content'], ''))),30000),substring(string(coalesce(items('For_Each_Alarm')?['content'], '')),0,30000),string(coalesce(items('For_Each_Alarm')?['content'], '')))), 'truncated_payload', if(greater(length(string(removeProperty(items('For_Each_Alarm'), 'alarm_text'))),30000),substring(string(removeProperty(items('For_Each_Alarm'), 'alarm_text')),0,30000),string(removeProperty(items('For_Each_Alarm'), 'alarm_text'))))"
+                                                                        },
+                                                                        "runAfter": {
+                                                                            "Compose_Direct_Alarm_Row_65k": [
+                                                                                "Succeeded"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "Compose_Direct_Alarm_Row_65k": {
+                                                                        "type": "Compose",
+                                                                        "inputs": {
+                                                                            "TimeGenerated": "@{utcNow()}",
+                                                                            "AlarmId": "@{string(items('For_Each_Alarm')?['alarm_id'])}",
+                                                                            "CompanyId": "@{parameters('CompanyId')}",
+                                                                            "AlarmMainType": "@{coalesce(items('For_Each_Alarm')?['alarm_type_details']?['alarm_main_type'], 'Unknown')}",
+                                                                            "AlarmSubType": "@{coalesce(items('For_Each_Alarm')?['alarm_type_details']?['alarm_sub_type'], 'Unknown')}",
+                                                                            "Severity": "@{coalesce(items('For_Each_Alarm')?['alarm_risk_level'], 'MEDIUM')}",
+                                                                            "Status": "@{coalesce(items('For_Each_Alarm')?['status'], 'OPEN')}",
+                                                                            "Title": "@{coalesce(items('For_Each_Alarm')?['alarm_type_details']?['alarm_generic_title'], 'SOCRadar Alarm')}",
+                                                                            "AlarmDate": "@{items('For_Each_Alarm')?['date']}",
+                                                                            "AlarmText": "@if(greater(length(string(items('For_Each_Alarm')?['alarm_text'])),65000),substring(string(items('For_Each_Alarm')?['alarm_text']),0,65000),items('For_Each_Alarm')?['alarm_text'])",
+                                                                            "AlarmPayload": "@setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(json('{}'), 'alarm_asset', if(greater(length(string(coalesce(items('For_Each_Alarm')?['alarm_asset'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm')?['alarm_asset'], '')),0,1000),string(coalesce(items('For_Each_Alarm')?['alarm_asset'], '')))), 'tags', if(greater(length(string(coalesce(items('For_Each_Alarm')?['tags'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm')?['tags'], '')),0,1000),string(coalesce(items('For_Each_Alarm')?['tags'], '')))), 'phishing_domain', if(greater(length(string(coalesce(items('For_Each_Alarm')?['phishing_domain'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm')?['phishing_domain'], '')),0,1000),string(coalesce(items('For_Each_Alarm')?['phishing_domain'], '')))), 'ip_address', if(greater(length(string(coalesce(items('For_Each_Alarm')?['ip_address'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm')?['ip_address'], '')),0,1000),string(coalesce(items('For_Each_Alarm')?['ip_address'], '')))), 'score', if(greater(length(string(coalesce(items('For_Each_Alarm')?['score'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm')?['score'], '')),0,1000),string(coalesce(items('For_Each_Alarm')?['score'], '')))), 'phishing_keyword', if(greater(length(string(coalesce(items('For_Each_Alarm')?['phishing_keyword'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm')?['phishing_keyword'], '')),0,1000),string(coalesce(items('For_Each_Alarm')?['phishing_keyword'], '')))), 'compromised_domains', if(greater(length(string(coalesce(items('For_Each_Alarm')?['compromised_domains'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm')?['compromised_domains'], '')),0,1000),string(coalesce(items('For_Each_Alarm')?['compromised_domains'], '')))), 'compromised_ips', if(greater(length(string(coalesce(items('For_Each_Alarm')?['compromised_ips'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm')?['compromised_ips'], '')),0,1000),string(coalesce(items('For_Each_Alarm')?['compromised_ips'], '')))), 'malware_family', if(greater(length(string(coalesce(items('For_Each_Alarm')?['malware_family'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm')?['malware_family'], '')),0,1000),string(coalesce(items('For_Each_Alarm')?['malware_family'], '')))), 'malware_path', if(greater(length(string(coalesce(items('For_Each_Alarm')?['malware_path'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm')?['malware_path'], '')),0,1000),string(coalesce(items('For_Each_Alarm')?['malware_path'], '')))), 'content', if(greater(length(string(coalesce(items('For_Each_Alarm')?['content'], ''))),65000),substring(string(coalesce(items('For_Each_Alarm')?['content'], '')),0,65000),string(coalesce(items('For_Each_Alarm')?['content'], '')))), 'truncated_payload', if(greater(length(string(removeProperty(items('For_Each_Alarm'), 'alarm_text'))),65000),substring(string(removeProperty(items('For_Each_Alarm'), 'alarm_text')),0,65000),string(removeProperty(items('For_Each_Alarm'), 'alarm_text'))))"
+                                                                        },
+                                                                        "runAfter": {
+                                                                            "Compose_Direct_Alarm_Row_250k": [
+                                                                                "Succeeded"
+                                                                            ]
+                                                                        }
                                                                     }
                                                                 },
                                                                 "else": {
@@ -2601,24 +2670,7 @@
                                                                             "type": "ManagedServiceIdentity",
                                                                             "audience": "https://monitor.azure.com"
                                                                         },
-                                                                        "body": [
-                                                                            {
-                                                                                "TimeGenerated": "@{utcNow()}",
-                                                                                "AlarmId": "@{string(items('For_Each_Alarm_AlertBacked')?['alarm_id'])}",
-                                                                                "CompanyId": "@{parameters('CompanyId')}",
-                                                                                "AlarmMainType": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_type_details']?['alarm_main_type'], 'Unknown')}",
-                                                                                "AlarmSubType": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_type_details']?['alarm_sub_type'], 'Unknown')}",
-                                                                                "Severity": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_risk_level'], 'MEDIUM')}",
-                                                                                "Status": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['status'], 'OPEN')}",
-                                                                                "Title": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_type_details']?['alarm_generic_title'], 'SOCRadar Alarm')}",
-                                                                                "AlarmText": "@items('For_Each_Alarm_AlertBacked')?['alarm_text']",
-                                                                                "AlarmDate": "@{items('For_Each_Alarm_AlertBacked')?['date']}",
-                                                                                "AlarmPayload": "@items('For_Each_Alarm_AlertBacked')",
-                                                                                "IoCIp1": "@{coalesce(outputs('Parse_AlertBacked_IoC_Arrays')?['ips']?[0], '')}",
-                                                                                "IoCDomain1": "@{coalesce(outputs('Parse_AlertBacked_IoC_Arrays')?['domains']?[0], '')}",
-                                                                                "IoCUrl1": "@{coalesce(outputs('Parse_AlertBacked_IoC_Arrays')?['urls']?[0], '')}"
-                                                                            }
-                                                                        ],
+                                                                        "body": "@createArray(if(greater(div(mul(length(base64(string(outputs('Compose_Alert_Alarm_Row')))),3),4),1000000),if(greater(div(mul(length(base64(string(outputs('Compose_Alert_Alarm_Row_250k')))),3),4),1000000),if(greater(div(mul(length(base64(string(outputs('Compose_Alert_Alarm_Row_65k')))),3),4),1000000),outputs('Compose_Alert_Alarm_Row_30k'),outputs('Compose_Alert_Alarm_Row_65k')),outputs('Compose_Alert_Alarm_Row_250k')),outputs('Compose_Alert_Alarm_Row')))",
                                                                         "retryPolicy": {
                                                                             "type": "exponential",
                                                                             "count": 3,
@@ -2627,7 +2679,7 @@
                                                                         }
                                                                     },
                                                                     "runAfter": {
-                                                                        "Parse_AlertBacked_IoC_Arrays": [
+                                                                        "Compose_Alert_Alarm_Row_30k": [
                                                                             "Succeeded"
                                                                         ]
                                                                     }
@@ -2760,6 +2812,116 @@
                                                                             "Succeeded"
                                                                         ]
                                                                     }
+                                                                },
+                                                                "Flag_Alarm_Write_Failed": {
+                                                                    "type": "SetVariable",
+                                                                    "inputs": {
+                                                                        "name": "alarm_write_failed",
+                                                                        "value": true
+                                                                    },
+                                                                    "runAfter": {
+                                                                        "Write_Seen_Marker": [
+                                                                            "Failed",
+                                                                            "TimedOut",
+                                                                            "Skipped"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "Compose_Alert_Alarm_Row": {
+                                                                    "type": "Compose",
+                                                                    "inputs": {
+                                                                        "TimeGenerated": "@{utcNow()}",
+                                                                        "AlarmId": "@{string(items('For_Each_Alarm_AlertBacked')?['alarm_id'])}",
+                                                                        "CompanyId": "@{parameters('CompanyId')}",
+                                                                        "AlarmMainType": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_type_details']?['alarm_main_type'], 'Unknown')}",
+                                                                        "AlarmSubType": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_type_details']?['alarm_sub_type'], 'Unknown')}",
+                                                                        "Severity": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_risk_level'], 'MEDIUM')}",
+                                                                        "Status": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['status'], 'OPEN')}",
+                                                                        "Title": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_type_details']?['alarm_generic_title'], 'SOCRadar Alarm')}",
+                                                                        "AlarmDate": "@{items('For_Each_Alarm_AlertBacked')?['date']}",
+                                                                        "IoCIp1": "@{coalesce(outputs('Parse_AlertBacked_IoC_Arrays')?['ips']?[0], '')}",
+                                                                        "IoCDomain1": "@{coalesce(outputs('Parse_AlertBacked_IoC_Arrays')?['domains']?[0], '')}",
+                                                                        "IoCUrl1": "@{coalesce(outputs('Parse_AlertBacked_IoC_Arrays')?['urls']?[0], '')}",
+                                                                        "AlarmText": "@items('For_Each_Alarm_AlertBacked')?['alarm_text']",
+                                                                        "AlarmPayload": "@removeProperty(items('For_Each_Alarm_AlertBacked'), 'alarm_text')"
+                                                                    },
+                                                                    "runAfter": {
+                                                                        "Parse_AlertBacked_IoC_Arrays": [
+                                                                            "Succeeded"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "Compose_Alert_Alarm_Row_250k": {
+                                                                    "type": "Compose",
+                                                                    "inputs": {
+                                                                        "TimeGenerated": "@{utcNow()}",
+                                                                        "AlarmId": "@{string(items('For_Each_Alarm_AlertBacked')?['alarm_id'])}",
+                                                                        "CompanyId": "@{parameters('CompanyId')}",
+                                                                        "AlarmMainType": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_type_details']?['alarm_main_type'], 'Unknown')}",
+                                                                        "AlarmSubType": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_type_details']?['alarm_sub_type'], 'Unknown')}",
+                                                                        "Severity": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_risk_level'], 'MEDIUM')}",
+                                                                        "Status": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['status'], 'OPEN')}",
+                                                                        "Title": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_type_details']?['alarm_generic_title'], 'SOCRadar Alarm')}",
+                                                                        "AlarmDate": "@{items('For_Each_Alarm_AlertBacked')?['date']}",
+                                                                        "IoCIp1": "@{coalesce(outputs('Parse_AlertBacked_IoC_Arrays')?['ips']?[0], '')}",
+                                                                        "IoCDomain1": "@{coalesce(outputs('Parse_AlertBacked_IoC_Arrays')?['domains']?[0], '')}",
+                                                                        "IoCUrl1": "@{coalesce(outputs('Parse_AlertBacked_IoC_Arrays')?['urls']?[0], '')}",
+                                                                        "AlarmText": "@if(greater(length(string(items('For_Each_Alarm_AlertBacked')?['alarm_text'])),250000),substring(string(items('For_Each_Alarm_AlertBacked')?['alarm_text']),0,250000),items('For_Each_Alarm_AlertBacked')?['alarm_text'])",
+                                                                        "AlarmPayload": "@setProperty(removeProperty(items('For_Each_Alarm_AlertBacked'), 'alarm_text'), 'content', if(greater(length(string(coalesce(items('For_Each_Alarm_AlertBacked')?['content'], ''))),250000),substring(string(coalesce(items('For_Each_Alarm_AlertBacked')?['content'], '')),0,250000),string(coalesce(items('For_Each_Alarm_AlertBacked')?['content'], ''))))"
+                                                                    },
+                                                                    "runAfter": {
+                                                                        "Compose_Alert_Alarm_Row": [
+                                                                            "Succeeded"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "Compose_Alert_Alarm_Row_30k": {
+                                                                    "type": "Compose",
+                                                                    "inputs": {
+                                                                        "TimeGenerated": "@{utcNow()}",
+                                                                        "AlarmId": "@{string(items('For_Each_Alarm_AlertBacked')?['alarm_id'])}",
+                                                                        "CompanyId": "@{parameters('CompanyId')}",
+                                                                        "AlarmMainType": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_type_details']?['alarm_main_type'], 'Unknown')}",
+                                                                        "AlarmSubType": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_type_details']?['alarm_sub_type'], 'Unknown')}",
+                                                                        "Severity": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_risk_level'], 'MEDIUM')}",
+                                                                        "Status": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['status'], 'OPEN')}",
+                                                                        "Title": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_type_details']?['alarm_generic_title'], 'SOCRadar Alarm')}",
+                                                                        "AlarmDate": "@{items('For_Each_Alarm_AlertBacked')?['date']}",
+                                                                        "IoCIp1": "@{coalesce(outputs('Parse_AlertBacked_IoC_Arrays')?['ips']?[0], '')}",
+                                                                        "IoCDomain1": "@{coalesce(outputs('Parse_AlertBacked_IoC_Arrays')?['domains']?[0], '')}",
+                                                                        "IoCUrl1": "@{coalesce(outputs('Parse_AlertBacked_IoC_Arrays')?['urls']?[0], '')}",
+                                                                        "AlarmText": "@if(greater(length(string(items('For_Each_Alarm_AlertBacked')?['alarm_text'])),65000),substring(string(items('For_Each_Alarm_AlertBacked')?['alarm_text']),0,65000),items('For_Each_Alarm_AlertBacked')?['alarm_text'])",
+                                                                        "AlarmPayload": "@setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(json('{}'), 'alarm_asset', if(greater(length(string(coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_asset'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_asset'], '')),0,1000),string(coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_asset'], '')))), 'tags', if(greater(length(string(coalesce(items('For_Each_Alarm_AlertBacked')?['tags'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm_AlertBacked')?['tags'], '')),0,1000),string(coalesce(items('For_Each_Alarm_AlertBacked')?['tags'], '')))), 'phishing_domain', if(greater(length(string(coalesce(items('For_Each_Alarm_AlertBacked')?['phishing_domain'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm_AlertBacked')?['phishing_domain'], '')),0,1000),string(coalesce(items('For_Each_Alarm_AlertBacked')?['phishing_domain'], '')))), 'ip_address', if(greater(length(string(coalesce(items('For_Each_Alarm_AlertBacked')?['ip_address'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm_AlertBacked')?['ip_address'], '')),0,1000),string(coalesce(items('For_Each_Alarm_AlertBacked')?['ip_address'], '')))), 'score', if(greater(length(string(coalesce(items('For_Each_Alarm_AlertBacked')?['score'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm_AlertBacked')?['score'], '')),0,1000),string(coalesce(items('For_Each_Alarm_AlertBacked')?['score'], '')))), 'phishing_keyword', if(greater(length(string(coalesce(items('For_Each_Alarm_AlertBacked')?['phishing_keyword'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm_AlertBacked')?['phishing_keyword'], '')),0,1000),string(coalesce(items('For_Each_Alarm_AlertBacked')?['phishing_keyword'], '')))), 'compromised_domains', if(greater(length(string(coalesce(items('For_Each_Alarm_AlertBacked')?['compromised_domains'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm_AlertBacked')?['compromised_domains'], '')),0,1000),string(coalesce(items('For_Each_Alarm_AlertBacked')?['compromised_domains'], '')))), 'compromised_ips', if(greater(length(string(coalesce(items('For_Each_Alarm_AlertBacked')?['compromised_ips'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm_AlertBacked')?['compromised_ips'], '')),0,1000),string(coalesce(items('For_Each_Alarm_AlertBacked')?['compromised_ips'], '')))), 'malware_family', if(greater(length(string(coalesce(items('For_Each_Alarm_AlertBacked')?['malware_family'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm_AlertBacked')?['malware_family'], '')),0,1000),string(coalesce(items('For_Each_Alarm_AlertBacked')?['malware_family'], '')))), 'malware_path', if(greater(length(string(coalesce(items('For_Each_Alarm_AlertBacked')?['malware_path'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm_AlertBacked')?['malware_path'], '')),0,1000),string(coalesce(items('For_Each_Alarm_AlertBacked')?['malware_path'], '')))), 'content', if(greater(length(string(coalesce(items('For_Each_Alarm_AlertBacked')?['content'], ''))),30000),substring(string(coalesce(items('For_Each_Alarm_AlertBacked')?['content'], '')),0,30000),string(coalesce(items('For_Each_Alarm_AlertBacked')?['content'], '')))), 'truncated_payload', if(greater(length(string(removeProperty(items('For_Each_Alarm_AlertBacked'), 'alarm_text'))),30000),substring(string(removeProperty(items('For_Each_Alarm_AlertBacked'), 'alarm_text')),0,30000),string(removeProperty(items('For_Each_Alarm_AlertBacked'), 'alarm_text'))))"
+                                                                    },
+                                                                    "runAfter": {
+                                                                        "Compose_Alert_Alarm_Row_65k": [
+                                                                            "Succeeded"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "Compose_Alert_Alarm_Row_65k": {
+                                                                    "type": "Compose",
+                                                                    "inputs": {
+                                                                        "TimeGenerated": "@{utcNow()}",
+                                                                        "AlarmId": "@{string(items('For_Each_Alarm_AlertBacked')?['alarm_id'])}",
+                                                                        "CompanyId": "@{parameters('CompanyId')}",
+                                                                        "AlarmMainType": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_type_details']?['alarm_main_type'], 'Unknown')}",
+                                                                        "AlarmSubType": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_type_details']?['alarm_sub_type'], 'Unknown')}",
+                                                                        "Severity": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_risk_level'], 'MEDIUM')}",
+                                                                        "Status": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['status'], 'OPEN')}",
+                                                                        "Title": "@{coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_type_details']?['alarm_generic_title'], 'SOCRadar Alarm')}",
+                                                                        "AlarmDate": "@{items('For_Each_Alarm_AlertBacked')?['date']}",
+                                                                        "IoCIp1": "@{coalesce(outputs('Parse_AlertBacked_IoC_Arrays')?['ips']?[0], '')}",
+                                                                        "IoCDomain1": "@{coalesce(outputs('Parse_AlertBacked_IoC_Arrays')?['domains']?[0], '')}",
+                                                                        "IoCUrl1": "@{coalesce(outputs('Parse_AlertBacked_IoC_Arrays')?['urls']?[0], '')}",
+                                                                        "AlarmText": "@if(greater(length(string(items('For_Each_Alarm_AlertBacked')?['alarm_text'])),65000),substring(string(items('For_Each_Alarm_AlertBacked')?['alarm_text']),0,65000),items('For_Each_Alarm_AlertBacked')?['alarm_text'])",
+                                                                        "AlarmPayload": "@setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(json('{}'), 'alarm_asset', if(greater(length(string(coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_asset'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_asset'], '')),0,1000),string(coalesce(items('For_Each_Alarm_AlertBacked')?['alarm_asset'], '')))), 'tags', if(greater(length(string(coalesce(items('For_Each_Alarm_AlertBacked')?['tags'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm_AlertBacked')?['tags'], '')),0,1000),string(coalesce(items('For_Each_Alarm_AlertBacked')?['tags'], '')))), 'phishing_domain', if(greater(length(string(coalesce(items('For_Each_Alarm_AlertBacked')?['phishing_domain'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm_AlertBacked')?['phishing_domain'], '')),0,1000),string(coalesce(items('For_Each_Alarm_AlertBacked')?['phishing_domain'], '')))), 'ip_address', if(greater(length(string(coalesce(items('For_Each_Alarm_AlertBacked')?['ip_address'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm_AlertBacked')?['ip_address'], '')),0,1000),string(coalesce(items('For_Each_Alarm_AlertBacked')?['ip_address'], '')))), 'score', if(greater(length(string(coalesce(items('For_Each_Alarm_AlertBacked')?['score'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm_AlertBacked')?['score'], '')),0,1000),string(coalesce(items('For_Each_Alarm_AlertBacked')?['score'], '')))), 'phishing_keyword', if(greater(length(string(coalesce(items('For_Each_Alarm_AlertBacked')?['phishing_keyword'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm_AlertBacked')?['phishing_keyword'], '')),0,1000),string(coalesce(items('For_Each_Alarm_AlertBacked')?['phishing_keyword'], '')))), 'compromised_domains', if(greater(length(string(coalesce(items('For_Each_Alarm_AlertBacked')?['compromised_domains'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm_AlertBacked')?['compromised_domains'], '')),0,1000),string(coalesce(items('For_Each_Alarm_AlertBacked')?['compromised_domains'], '')))), 'compromised_ips', if(greater(length(string(coalesce(items('For_Each_Alarm_AlertBacked')?['compromised_ips'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm_AlertBacked')?['compromised_ips'], '')),0,1000),string(coalesce(items('For_Each_Alarm_AlertBacked')?['compromised_ips'], '')))), 'malware_family', if(greater(length(string(coalesce(items('For_Each_Alarm_AlertBacked')?['malware_family'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm_AlertBacked')?['malware_family'], '')),0,1000),string(coalesce(items('For_Each_Alarm_AlertBacked')?['malware_family'], '')))), 'malware_path', if(greater(length(string(coalesce(items('For_Each_Alarm_AlertBacked')?['malware_path'], ''))),1000),substring(string(coalesce(items('For_Each_Alarm_AlertBacked')?['malware_path'], '')),0,1000),string(coalesce(items('For_Each_Alarm_AlertBacked')?['malware_path'], '')))), 'content', if(greater(length(string(coalesce(items('For_Each_Alarm_AlertBacked')?['content'], ''))),65000),substring(string(coalesce(items('For_Each_Alarm_AlertBacked')?['content'], '')),0,65000),string(coalesce(items('For_Each_Alarm_AlertBacked')?['content'], '')))), 'truncated_payload', if(greater(length(string(removeProperty(items('For_Each_Alarm_AlertBacked'), 'alarm_text'))),65000),substring(string(removeProperty(items('For_Each_Alarm_AlertBacked'), 'alarm_text')),0,65000),string(removeProperty(items('For_Each_Alarm_AlertBacked'), 'alarm_text'))))"
+                                                                    },
+                                                                    "runAfter": {
+                                                                        "Compose_Alert_Alarm_Row_250k": [
+                                                                            "Succeeded"
+                                                                        ]
+                                                                    }
                                                                 }
                                                             },
                                                             "else": {
@@ -2837,7 +2999,7 @@
                                 }
                             },
                             "runAfter": {
-                                "Initialize_Marker_Read_Failed": [
+                                "Initialize_Alarm_Write_Failed": [
                                     "Succeeded"
                                 ]
                             }
@@ -3250,15 +3412,39 @@
                             "expression": {
                                 "and": [
                                     {
-                                        "greater": [
-                                            "@variables('page')",
-                                            "@variables('total_pages')"
-                                        ]
-                                    },
-                                    {
-                                        "greaterOrEquals": [
-                                            "@variables('pages_read')",
-                                            "@variables('total_pages')"
+                                        "or": [
+                                            {
+                                                "and": [
+                                                    {
+                                                        "greater": [
+                                                            "@variables('page')",
+                                                            "@variables('total_pages')"
+                                                        ]
+                                                    },
+                                                    {
+                                                        "greaterOrEquals": [
+                                                            "@variables('pages_read')",
+                                                            "@variables('total_pages')"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "and": [
+                                                    {
+                                                        "equals": [
+                                                            "@variables('capped')",
+                                                            true
+                                                        ]
+                                                    },
+                                                    {
+                                                        "equals": [
+                                                            "@variables('pages_read')",
+                                                            "@sub(variables('page'), 1)"
+                                                        ]
+                                                    }
+                                                ]
+                                            }
                                         ]
                                     },
                                     {
@@ -3284,7 +3470,7 @@
                             "actions": {
                                 "Import_Complete": {
                                     "type": "Compose",
-                                    "inputs": "@concat('read all ', string(variables('total_pages')), ' page(s) of SOCRadar alarms')",
+                                    "inputs": "@if(variables('capped'), concat('stopped after ', string(variables('pages_read')), ' page(s) at the per-run alarm cap'), concat('read all ', string(variables('total_pages')), ' page(s) of SOCRadar alarms'))",
                                     "runAfter": {}
                                 },
                                 "Write_Checkpoint": {
@@ -3304,11 +3490,11 @@
                                         "body": {
                                             "PartitionKey": "@{parameters('CompanyId')}",
                                             "RowKey": "import",
-                                            "LastRunUtc": "@{if(equals(variables('capped'), true), coalesce(body('Read_Checkpoint')?['LastRunUtc'], ''), outputs('Capture_Run_Start'))}",
+                                            "LastRunUtc": "@{if(or(variables('capped'), variables('alarm_write_failed')), if(empty(body('Read_Checkpoint')?['LastRunUtc']), addMinutes(outputs('Capture_Run_Start'), mul(-1, outputs('Determine_Lookback'))), if(less(ticks(addMinutes(outputs('Capture_Run_Start'), mul(-1, outputs('Determine_Lookback')))), ticks(body('Read_Checkpoint')?['LastRunUtc'])), addMinutes(outputs('Capture_Run_Start'), mul(-1, outputs('Determine_Lookback'))), body('Read_Checkpoint')?['LastRunUtc'])), outputs('Capture_Run_Start'))}",
                                             "LookbackMinutesUsed": "@{outputs('Determine_Lookback')}",
                                             "PagesRead": "@{variables('pages_read')}",
                                             "NewAlarmsIngested": "@{variables('new_alarms')}",
-                                            "Capped": "@{variables('capped')}"
+                                            "Capped": "@or(variables('capped'), variables('alarm_write_failed'))"
                                         },
                                         "retryPolicy": {
                                             "type": "exponential",
@@ -3331,6 +3517,42 @@
                                             "Failed"
                                         ]
                                     }
+                                },
+                                "Fail_Alarm_Write_Failed": {
+                                    "type": "If",
+                                    "expression": {
+                                        "and": [
+                                            {
+                                                "equals": [
+                                                    "@variables('alarm_write_failed')",
+                                                    true
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "actions": {
+                                        "Terminate_Alarm_Write_Failed": {
+                                            "type": "Terminate",
+                                            "inputs": {
+                                                "runStatus": "Failed",
+                                                "runError": {
+                                                    "code": "AlarmWriteFailed",
+                                                    "message": "At least one alarm row could not be written. The checkpoint was held so the next run retries it. Open Ingest_Alarm_Row in For_Each_Alarm_AlertBacked to see what failed."
+                                                }
+                                            },
+                                            "runAfter": {}
+                                        }
+                                    },
+                                    "else": {
+                                        "actions": {}
+                                    },
+                                    "runAfter": {
+                                        "Write_Checkpoint": [
+                                            "Succeeded",
+                                            "Failed",
+                                            "TimedOut"
+                                        ]
+                                    }
                                 }
                             },
                             "else": {
@@ -3341,7 +3563,7 @@
                                             "runStatus": "Failed",
                                             "runError": {
                                                 "code": "ImportIncomplete",
-                                                "message": "@concat('SOCRadar alarm import read ', string(variables('pages_read')), ' of ', string(variables('total_pages')), ' page(s)', if(equals(variables('marker_read_failed'), true), '; a seen-marker read in For_Each_Alarm_AlertBacked returned neither 200 nor 404, so the checkpoint was held', ''), if(equals(variables('checkpoint_read_failed'), true), '; Read_Checkpoint returned neither 200 nor 404, so the checkpoint was held and the window was not advanced', ''), if(equals(variables('incidents_truncated'), true), '; the existing-incident query in Pagination_Loop_Incidents stopped before its last page, so the deduplication list was incomplete and the checkpoint was held', ''), '. Open ', if(equals(variables('checkpoint_read_failed'), true), 'Read_Checkpoint', if(equals(variables('incidents_truncated'), true), 'Pagination_Loop_Incidents', if(equals(variables('marker_read_failed'), true), 'For_Each_Alarm_AlertBacked', 'Pagination_Loop'))), ' in this run to see what failed.')"
+                                                "message": "@concat('SOCRadar alarm import read ', string(variables('pages_read')), ' of ', string(variables('total_pages')), ' page(s)', if(equals(variables('alarm_write_failed'), true), '; at least one alarm row could not be written, so the checkpoint was held for retry; open Ingest_Alarm_Row in For_Each_Alarm_AlertBacked', ''), if(equals(variables('marker_read_failed'), true), '; a seen-marker read in For_Each_Alarm_AlertBacked returned neither 200 nor 404, so the checkpoint was held', ''), if(equals(variables('checkpoint_read_failed'), true), '; Read_Checkpoint returned neither 200 nor 404, so the checkpoint was held and the window was not advanced', ''), if(equals(variables('incidents_truncated'), true), '; the existing-incident query in Pagination_Loop_Incidents stopped before its last page, so the deduplication list was incomplete and the checkpoint was held', ''), '. Open ', if(equals(variables('checkpoint_read_failed'), true), 'Read_Checkpoint', if(equals(variables('incidents_truncated'), true), 'Pagination_Loop_Incidents', if(equals(variables('alarm_write_failed'), true), 'Ingest_Alarm_Row', if(equals(variables('marker_read_failed'), true), 'For_Each_Alarm_AlertBacked', 'Pagination_Loop')))), ' in this run to see what failed.')"
                                             }
                                         },
                                         "runAfter": {}
@@ -3459,6 +3681,23 @@
                                     "Succeeded",
                                     "Failed",
                                     "TimedOut"
+                                ]
+                            }
+                        },
+                        "Initialize_Alarm_Write_Failed": {
+                            "type": "InitializeVariable",
+                            "inputs": {
+                                "variables": [
+                                    {
+                                        "name": "alarm_write_failed",
+                                        "type": "boolean",
+                                        "value": false
+                                    }
+                                ]
+                            },
+                            "runAfter": {
+                                "Initialize_Marker_Read_Failed": [
+                                    "Succeeded"
                                 ]
                             }
                         }
@@ -4061,7 +4300,7 @@
                                 "description": "Raises one alert, and one incident, for every OPEN SOCRadar alarm that none of the typed rules takes (any other type, and any type SOCRadar adds later) in SOCRadar_Alarms_CL.",
                                 "severity": "Medium",
                                 "enabled": "[equals(parameters('IncidentMode'), 'AlertBacked')]",
-                                "query": "[concat('// One alert per alarm. Rows wait 12 minutes (runs are 10 apart, the platform lags about 6) and alarms\n// that already have an alert are dropped. isfuzzy covers a workspace without SecurityAlert.\nlet Alerted = union isfuzzy=true (datatable(ExtendedProperties:string)[]), SecurityAlert\n| extend AlertedAlarmId = tostring(parse_json(tostring(parse_json(tostring(ExtendedProperties))[''Custom Details''])).AlarmId[0])\n| where isnotempty(AlertedAlarmId)\n| distinct AlertedAlarmId;\nSOCRadar_Alarms_CL\n| where ingestion_time() > ago(1d)\n| where ingestion_time() < ago(12m)\n', if(or(parameters('ImportOnHold'), parameters('ImportAllStatuses')), '| where toupper(Status) in (\"OPEN\", \"INVESTIGATING\", \"PENDING_INFO\", \"LEGAL_REVIEW\", \"VENDOR_ASSESSMENT\")', '| where toupper(Status) == \"OPEN\"'), '\n| where isnotempty(AlarmId)\n| join kind=leftanti Alerted on $left.AlarmId == $right.AlertedAlarmId\n| summarize arg_max(TimeGenerated, *) by AlarmId\n| extend AlarmUrl = strcat(\"https://platform.socradar.com/app/company/\", CompanyId, \"/alarm-management?tab=approved&field=alarmId&operator=equals&value=\", AlarmId)\n| extend SentinelSeverity = case(toupper(Severity) in (\"CRITICAL\", \"HIGH\"), \"High\", toupper(Severity) == \"MEDIUM\", \"Medium\", \"Low\")\n// One label per alarm: case() is first-match, and every rule carries this text byte for byte, so no\n// alarm is picked by two rules and a type that no branch names lands in \"Other\".\n| extend AlarmCategory = case(\n    (AlarmMainType =~ \"Brand Protection\" and AlarmSubType =~ \"Impersonating Domain\")\n      or (AlarmMainType =~ \"Phishing Domain\" and AlarmSubType =~ \"State Change\"), \"Phishing\",\n    AlarmMainType in~ (\"Vulnerability Monitoring\", \"Vulnerability Intelligence\"), \"Vulnerability\",\n    AlarmSubType in~ (\"Stolen Credentials On Dark Web Bot Market\", \"Black Market Botnet Detection\"), \"Credential\",\n    AlarmSubType in~ (\"PII Exposure\", \"Dark Web Suspicious Content\", \"IM Platform Suspicious Content\", \"Code Repository Data Leak\", \"Public Storage Leak\", \"Malware Analysis Service Monitoring\"), \"DataLeak\",\n    \"Other\")\n| where AlarmCategory == \"Other\"\n| extend AlarmFields = iff(gettype(AlarmPayload[''content'']) == \"dictionary\", bag_merge(AlarmPayload[''content''], AlarmPayload), AlarmPayload)\n| extend MonitoredAsset = tostring(AlarmPayload[''alarm_asset''])\n// Defender prices an incident by its MITRE tactics alone, so every alarm here carries the tactics of its main type\n// (same list as the Push repo). A main type no branch names gets Reconnaissance.\n| extend AlarmTactics = case(\n    AlarmMainType in~ (\"Botnet\", \"Deep&Dark Web Monitoring\"), \"CredentialAccess\",\n    AlarmMainType in~ (\"Configuration Weakness\", \"Fraud Protection\", \"Supply Chain Intelligence\"), \"InitialAccess\",\n    AlarmMainType in~ (\"Brand Protection\", \"Domain\", \"Phishing Domain\"), \"ResourceDevelopment,InitialAccess\",\n    AlarmMainType =~ \"Surface Web Monitoring\", \"Reconnaissance,Exfiltration\",\n    AlarmMainType =~ \"Threat Hunting\", \"InitialAccess,CommandAndControl\",\n    \"Reconnaissance\")\n// Same for techniques: Defender scores an incident from its tactics and its techniques, and a rule''s own\n// techniques do not reach the incident once a tactics column is used, so each alarm carries them too.\n// The value has to be a JSON array string like ''[\"T1555\",\"T1056\"]'': a comma list leaves the alert''s Techniques empty (live-measured).\n| extend AlarmTechniques = case(\n    AlarmMainType =~ \"Attack Surface Management\", ''[\"T1595\",\"T1596\"]'',\n    AlarmMainType =~ \"Executive Protection\", ''[\"T1589\",\"T1593\"]'',\n    AlarmMainType =~ \"Industry Attacks Monitoring\", ''[\"T1591\"]'',\n    AlarmMainType =~ \"Internet Asset Inventory Monitoring\", ''[\"T1595\"]'',\n    AlarmMainType =~ \"VIP Protection\", ''[\"T1589\"]'',\n    AlarmMainType =~ \"Botnet\", ''[\"T1555\",\"T1056\"]'',\n    AlarmMainType =~ \"Deep&Dark Web Monitoring\", ''[\"T1555\",\"T1110\"]'',\n    AlarmMainType =~ \"Configuration Weakness\", ''[\"T1190\"]'',\n    AlarmMainType =~ \"Fraud Protection\", ''[\"T1566\"]'',\n    AlarmMainType =~ \"Supply Chain Intelligence\", ''[\"T1195\"]'',\n    AlarmMainType in~ (\"Brand Protection\", \"Domain\", \"Phishing Domain\"), ''[\"T1583\",\"T1566\"]'',\n    AlarmMainType =~ \"Surface Web Monitoring\", ''[\"T1593\",\"T1567\"]'',\n    AlarmMainType =~ \"Threat Hunting\", ''[\"T1566\",\"T1071\"]'',\n    ''[\"T1595\",\"T1596\"]'')\n// The catch-all keeps the regex IP and URL the import wrote. Its DNS entity is the phishing domain when the\n// alarm text names one (a phishing-like type SOCRadar adds later still maps correctly), never the regex domain.\n| extend SuspiciousDomain = tolower(trim_end(@\"[.,;]+\", coalesce(extract(@\"Phishing Domain:\\s*([^\\s,;]+\\.[^\\s,;]+)\", 1, AlarmText), tostring(AlarmFields[''phishing_domain'']))))\n| extend IoCUrl1 = iff(IoCUrl1 has \"socradar.com\", \"\", IoCUrl1)\n| extend AlarmContent = pack(''Suspicious Domain'', SuspiciousDomain, ''Compromised Domains'', AlarmFields[''compromised_domains''], ''Compromised IPs'', AlarmFields[''compromised_ips''], ''Malware Family'', AlarmFields[''malware_family''], ''Malware Path'', AlarmFields[''malware_path''], ''Asset'', AlarmPayload[''alarm_asset''], ''Tags'', AlarmPayload[''tags''])\n| extend ParsedContent = coalesce(column_ifexists(\"Content\", dynamic({})), dynamic({}))\n| mv-apply with_itemindex=SourceOrder Bag = pack_array(iff(gettype(ParsedContent) == \"dictionary\", ParsedContent, bag_pack(\"content\", ParsedContent)), AlarmContent) on (\n    mv-expand ContentKey = bag_keys(Bag) to typeof(string)\n    | extend FieldValue = Bag[ContentKey], Label = replace_string(ContentKey, \"_\", \" \")\n    | extend RawValue = tostring(FieldValue)\n    | where SourceOrder == 0 or (isnotempty(trim(@\"\\s\", RawValue)) and RawValue !in (\"[]\", \"{}\") and isnotempty(Label))\n    | mv-apply with_itemindex=ItemIndex Item = iff(gettype(FieldValue) == \"array\" and array_length(FieldValue) > 0, FieldValue, pack_array(FieldValue)) on (\n        where SourceOrder == 0 or (isnotempty(trim(@\"\\s\", tostring(Item))) and tostring(Item) !in (\"{}\", \"[]\"))\n        | mv-apply ObjectKey = iff(gettype(Item) == \"dictionary\", bag_keys(Item), dynamic([\"\"])) to typeof(string) on (\n            extend Part = iff(gettype(Item) == \"dictionary\", strcat(ObjectKey, \": \", iff(isnull(Item[ObjectKey]), \"null\", tostring(Item[ObjectKey]))), tostring(Item))\n            | order by ObjectKey asc\n            | summarize Parts = make_list(Part))\n        | extend ItemText = case(isnull(Item), \"null\", gettype(Item) == \"dictionary\" and array_length(Parts) > 0, strcat_array(Parts, \"; \"), tostring(Item))\n        | order by ItemIndex asc\n        | summarize Items = make_list(ItemText), Objects = countif(gettype(Item) == \"dictionary\"))\n    | where array_length(Items) > 0\n    | extend CellValue = strcat_array(Items, iff(Objects > 0, \" / \", \", \"))\n    | extend FieldKey = tolower(Label), Row = strcat(Label, \": \", CellValue)\n    | summarize Entries = make_list(bag_pack(\"s\", SourceOrder, \"r\", Row)), FirstSource = min(SourceOrder) by FieldKey\n    | mv-expand Entry = Entries\n    | where toint(Entry.s) == FirstSource\n    | extend SourceOrder = toint(Entry.s), Row = tostring(Entry.r)\n    | order by SourceOrder asc, string_size(Row) asc, FieldKey asc, Row asc\n    | summarize ContentRows = make_list(Row))\n| extend ContentText = iff(array_length(ContentRows) == 0, \"\", strcat(\"Content:\\n\\n\", strcat_array(ContentRows, \"\\n\"), \"\\n\\n\"))\n| extend DescriptionBody = strcat(\"SOCRadar Alarm\\n\\nAlarm ID: \", AlarmId, \"\\n\\nMain Type: \", coalesce(AlarmMainType, \"N/A\"), \"\\n\\nSub Type: \", coalesce(AlarmSubType, \"N/A\"), \"\\n\\nSeverity: \", Severity, \"\\n\\nStatus: \", Status, \"\\n\\nCreated: \", AlarmDate, \"\\n\\n\", ContentText, \"Alarm Text:\\n\", coalesce(AlarmText, \"No details\"))\n| extend DescriptionBody = replace_regex(DescriptionBody, @\"(?i)(socradar severity):+\", @\"\\1\")\n| extend DescriptionBody = replace_string(DescriptionBody, \"\\r\\n\", \"\\n\")\n// A second pass covers adjacent one-character lines.\n| extend DescriptionBody = replace_regex(DescriptionBody, @\"([^ \\n]) ?\\n([^\\n])\", strcat(@\"\\1  \", \"\\n\", @\"\\2\"))\n| extend DescriptionBody = replace_regex(DescriptionBody, @\"([^ \\n]) ?\\n([^\\n])\", strcat(@\"\\1  \", \"\\n\", @\"\\2\"))\n| extend DescriptionLink = strcat(\"\\n\\nView in SOCRadar: \", AlarmUrl, \"\\n\\nFull alarm data is in Log Analytics:  \\nSOCRadar_Alarms_CL | where tolong(AlarmId) == \", AlarmId)\n| extend DescriptionSuffix = strcat(\"\\n\\nSOCRadar severity: \", toupper(Severity), DescriptionLink)\n| extend BodyBudget = 5000 - string_size(DescriptionSuffix)\n| extend NeedsTrim = string_size(DescriptionBody) > BodyBudget\n| mv-apply with_itemindex=CodeIndex Codepoint = iff(NeedsTrim, unicode_codepoints_from_string(substring(DescriptionBody, 0, toint(max_of(0, BodyBudget - 3)))), dynamic([0])) to typeof(long) on (\n    order by CodeIndex asc\n    | serialize TotalBytes = row_cumsum(case(Codepoint < 128, 1, Codepoint < 2048, 2, Codepoint < 65536, 3, 4))\n    | summarize KeepChars = countif(TotalBytes <= BodyBudget - 3))\n| extend AlarmDescription = strcat(iff(NeedsTrim, strcat(trim_end(@\"\\n+\", substring(DescriptionBody, 0, toint(KeepChars))), \"...\"), DescriptionBody), DescriptionSuffix)\n| project TimeGenerated, AlarmId, CompanyId, Title, AlarmText, AlarmDescription, AlarmMainType, AlarmSubType, Severity, Status, AlarmDate, AlarmUrl, SentinelSeverity, AlarmCategory, AlarmTactics, AlarmTechniques, MonitoredAsset, SuspiciousDomain, IoCIp1, IoCUrl1\n| order by TimeGenerated asc\n| take 149')]",
+                                "query": "[concat('let Alerted = union isfuzzy=true (datatable(ExtendedProperties:string)[]),SecurityAlert|extend AlertedAlarmId = tostring(parse_json(tostring(parse_json(tostring(ExtendedProperties))[''Custom Details''])).AlarmId[0])|where isnotempty(AlertedAlarmId)|distinct AlertedAlarmId; SOCRadar_Alarms_CL|where ingestion_time() > ago(1d)|where ingestion_time() < ago(12m)', if(or(parameters('ImportOnHold'), parameters('ImportAllStatuses')), '|where toupper(Status) in (\"OPEN\",\"INVESTIGATING\",\"PENDING_INFO\",\"LEGAL_REVIEW\",\"VENDOR_ASSESSMENT\")', '|where toupper(Status) == \"OPEN\"'), '|where isnotempty(AlarmId)|join kind=leftanti Alerted on $left.AlarmId == $right.AlertedAlarmId|summarize arg_max(TimeGenerated,*) by AlarmId|extend AlarmUrl = strcat(\"https://platform.socradar.com/app/company/\",CompanyId,\"/alarm-management?tab=approved&field=alarmId&operator=equals&value=\",AlarmId)|extend SentinelSeverity = case(toupper(Severity) in (\"CRITICAL\",\"HIGH\"),\"High\",toupper(Severity) == \"MEDIUM\",\"Medium\",\"Low\")|extend AlarmCategory = case((AlarmMainType =~ \"Brand Protection\" and AlarmSubType =~ \"Impersonating Domain\") or (AlarmMainType =~ \"Phishing Domain\" and AlarmSubType =~ \"State Change\"),\"Phishing\",AlarmMainType in~ (\"Vulnerability Monitoring\",\"Vulnerability Intelligence\"),\"Vulnerability\",AlarmSubType in~ (\"Stolen Credentials On Dark Web Bot Market\",\"Black Market Botnet Detection\"),\"Credential\",AlarmSubType in~ (\"PII Exposure\",\"Dark Web Suspicious Content\",\"IM Platform Suspicious Content\",\"Code Repository Data Leak\",\"Public Storage Leak\",\"Malware Analysis Service Monitoring\"),\"DataLeak\",\"Other\")|where AlarmCategory == \"Other\"|extend AlarmFields = iff(gettype(AlarmPayload[''content'']) == \"dictionary\",bag_merge(AlarmPayload[''content''],AlarmPayload),AlarmPayload)|extend MonitoredAsset = tostring(AlarmPayload[''alarm_asset''])|extend AlarmTactics = case(AlarmMainType in~ (\"Botnet\",\"Deep&Dark Web Monitoring\"),\"CredentialAccess\",AlarmMainType in~ (\"Configuration Weakness\",\"Fraud Protection\",\"Supply Chain Intelligence\"),\"InitialAccess\",AlarmMainType in~ (\"Brand Protection\",\"Domain\",\"Phishing Domain\"),\"ResourceDevelopment,InitialAccess\",AlarmMainType =~ \"Surface Web Monitoring\",\"Reconnaissance,Exfiltration\",AlarmMainType =~ \"Threat Hunting\",\"InitialAccess,CommandAndControl\",\"Reconnaissance\")|extend AlarmTechniques = case(AlarmMainType =~ \"Attack Surface Management\",''[\"T1595\",\"T1596\"]'',AlarmMainType =~ \"Executive Protection\",''[\"T1589\",\"T1593\"]'',AlarmMainType =~ \"Industry Attacks Monitoring\",''[\"T1591\"]'',AlarmMainType =~ \"Internet Asset Inventory Monitoring\",''[\"T1595\"]'',AlarmMainType =~ \"VIP Protection\",''[\"T1589\"]'',AlarmMainType =~ \"Botnet\",''[\"T1555\",\"T1056\"]'',AlarmMainType =~ \"Deep&Dark Web Monitoring\",''[\"T1555\",\"T1110\"]'',AlarmMainType =~ \"Configuration Weakness\",''[\"T1190\"]'',AlarmMainType =~ \"Fraud Protection\",''[\"T1566\"]'',AlarmMainType =~ \"Supply Chain Intelligence\",''[\"T1195\"]'',AlarmMainType in~ (\"Brand Protection\",\"Domain\",\"Phishing Domain\"),''[\"T1583\",\"T1566\"]'',AlarmMainType =~ \"Surface Web Monitoring\",''[\"T1593\",\"T1567\"]'',AlarmMainType =~ \"Threat Hunting\",''[\"T1566\",\"T1071\"]'',''[\"T1595\",\"T1596\"]'')|extend SuspiciousDomain = tolower(trim_end(@\"[.,;]+\",coalesce(extract(@\"Phishing Domain:\\s*([^\\s,;]+\\.[^\\s,;]+)\",1,AlarmText),tostring(AlarmFields[''phishing_domain'']))))|extend IoCUrl1 = iff(IoCUrl1 has \"socradar.com\",\"\",IoCUrl1)|extend AlarmContent = pack(''Suspicious Domain'',SuspiciousDomain,''Compromised Domains'',AlarmFields[''compromised_domains''],''Compromised IPs'',AlarmFields[''compromised_ips''],''Malware Family'',AlarmFields[''malware_family''],''Malware Path'',AlarmFields[''malware_path''],''Asset'',AlarmPayload[''alarm_asset''],''Tags'',AlarmPayload[''tags''])|extend ParsedContent = coalesce(column_ifexists(\"Content\",dynamic({})),dynamic({}))|mv-apply with_itemindex=SourceOrder Bag = pack_array(iff(gettype(ParsedContent) == \"dictionary\",ParsedContent,bag_pack(\"content\",ParsedContent)),AlarmContent) on (mv-expand ContentKey = bag_keys(Bag) to typeof(string)|extend FieldValue = Bag[ContentKey],Label = replace_string(ContentKey,\"_\",\" \")|extend RawValue = tostring(FieldValue)|where SourceOrder == 0 or (isnotempty(trim(@\"\\s\",RawValue)) and RawValue !in (\"[]\",\"{}\") and isnotempty(Label))|mv-apply with_itemindex=ItemIndex Item = iff(gettype(FieldValue) == \"array\" and array_length(FieldValue) > 0,FieldValue,pack_array(FieldValue)) on (where SourceOrder == 0 or (isnotempty(trim(@\"\\s\",tostring(Item))) and tostring(Item) !in (\"{}\",\"[]\"))|mv-apply ObjectKey = iff(gettype(Item) == \"dictionary\",bag_keys(Item),dynamic([\"\"])) to typeof(string) on (extend Part = iff(gettype(Item) == \"dictionary\",strcat(ObjectKey,\": \",iff(isnull(Item[ObjectKey]),\"null\",tostring(Item[ObjectKey]))),tostring(Item))|order by ObjectKey asc|summarize Parts = make_list(Part))|extend ItemText = case(isnull(Item),\"null\",gettype(Item) == \"dictionary\" and array_length(Parts) > 0,strcat_array(Parts,\"; \"),tostring(Item))|order by ItemIndex asc|summarize Items = make_list(ItemText),Objects = countif(gettype(Item) == \"dictionary\"))|where array_length(Items) > 0|extend CellValue = strcat_array(Items,iff(Objects > 0,\" / \",\", \"))|extend FieldKey = tolower(Label),Row = strcat(Label,\": \",CellValue)|summarize Entries = make_list(bag_pack(\"s\",SourceOrder,\"r\",Row)),FirstSource = min(SourceOrder) by FieldKey|mv-expand Entry = Entries|where toint(Entry.s) == FirstSource|extend SourceOrder = toint(Entry.s),Row = tostring(Entry.r)|order by SourceOrder asc,string_size(Row) asc,FieldKey asc,Row asc|summarize ContentRows = make_list(Row))|extend ContentText = iff(array_length(ContentRows) == 0,\"\",strcat(\"Content:\\n\\n\",strcat_array(ContentRows,\"\\n\"),\"\\n\\n\"))|extend DescriptionBody = strcat(\"SOCRadar Alarm\\n\\nAlarm ID: \",AlarmId,\"\\n\\nMain Type: \",coalesce(AlarmMainType,\"N/A\"),\"\\n\\nSub Type: \",coalesce(AlarmSubType,\"N/A\"),\"\\n\\nSeverity: \",Severity,\"\\n\\nStatus: \",Status,\"\\n\\nCreated: \",AlarmDate,\"\\n\\n\",ContentText,\"Alarm Text:\\n\",coalesce(AlarmText,\"No details\"))|extend DescriptionBody = replace_regex(DescriptionBody,@\"(?i)(socradar severity):+\",@\"\\1\")|extend DescriptionBody = replace_string(DescriptionBody,\"\\r\\n\",\"\\n\")|extend DescriptionBody = replace_regex(DescriptionBody,@\"([^ \\n]) ?\\n([^\\n])\",strcat(@\"\\1  \",\"\\n\",@\"\\2\"))|extend DescriptionBody = replace_regex(DescriptionBody,@\"([^ \\n]) ?\\n([^\\n])\",strcat(@\"\\1  \",\"\\n\",@\"\\2\"))|extend DescriptionLink = strcat(\"\\n\\nView in SOCRadar: \",AlarmUrl,\"\\n\\nFull alarm data is in Log Analytics:  \\nSOCRadar_Alarms_CL | where tolong(AlarmId) == \",AlarmId)|extend DescriptionSuffix = strcat(\"\\n\\nSOCRadar severity: \",toupper(Severity),DescriptionLink)|extend BodyBudget = 5000 - string_size(DescriptionSuffix)|extend NeedsTrim = string_size(DescriptionBody) > BodyBudget|mv-apply with_itemindex=CodeIndex Codepoint = iff(NeedsTrim,unicode_codepoints_from_string(substring(DescriptionBody,0,toint(max_of(0,BodyBudget - 3)))),dynamic([0])) to typeof(long) on (order by CodeIndex asc|serialize TotalBytes = row_cumsum(case(Codepoint < 128,1,Codepoint < 2048,2,Codepoint < 65536,3,4))|summarize KeepChars = countif(TotalBytes <= BodyBudget - 3))|extend AlarmDescription = strcat(iff(NeedsTrim,strcat(trim_end(@\"\\n+\",substring(DescriptionBody,0,toint(KeepChars))),\"...\"),DescriptionBody),DescriptionSuffix)|project TimeGenerated,AlarmId,CompanyId,Title,AlarmText,AlarmDescription,AlarmMainType,AlarmSubType,Severity,Status,AlarmDate,AlarmUrl,SentinelSeverity,AlarmCategory,AlarmTactics,AlarmTechniques,MonitoredAsset,SuspiciousDomain,IoCIp1,IoCUrl1|order by TimeGenerated asc|take 149')]",
                                 "queryFrequency": "PT10M",
                                 "queryPeriod": "P1D",
                                 "triggerOperator": "GreaterThan",

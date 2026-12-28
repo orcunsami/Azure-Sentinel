@@ -24,7 +24,7 @@ Runs every 5 minutes by default.
 | `ImportAllStatuses` | `true` | Set `false` to use `ImportOpen`, `ImportOnHold` and `ImportClosed` |
 | `PollingIntervalMinutes` | `5` | How often the playbook runs |
 | `ImportDailyHour` | `Keep` | An hour (`0` to `23`) imports only in that hour, every 5 minutes. `Keep` keeps an existing daily schedule, else polls. `Off` polls. `ImportTimeZone` sets the zone. |
-| `InitialLookbackMinutes` | `600` | How far back the first run reads. 600 is 10 hours. The maximum is 10080 (7 days). |
+| `InitialLookbackMinutes` | `600` | First-run lookback in minutes (10 to 10080). While a capped scan is catching up, later runs can grow the window up to 525600 minutes (365 days). |
 | `EnableIoCEnrichment` | `true` | Adds IP, domain and URL entities to incidents |
 | `SentinelRoleLevel` | `Responder` | Used when `EnableIoCEnrichment` is `false` |
 | `EnableCredentialRule` | `true` | Creates incidents for credential and botnet alarms |
@@ -39,11 +39,13 @@ Runs every 5 minutes by default.
 
 1. Wait for the next run, or run the playbook once.
 2. Check that the run succeeded. The first run can fail while role assignments are spreading. If it does, wait for the next run.
-3. In **Logs**, run `SOCRadar_Alarms_CL | take 10`: one row per imported alarm. No rows means no alarms in the lookback period. Incidents for open alarms follow in 20 to 30 minutes. Azure can cut very long text; `ContentTruncated` marks those rows.
+3. In **Logs**, run `SOCRadar_Alarms_CL | take 10`: one row per imported alarm. No rows means no alarms in the lookback period. Incidents for open alarms follow in 20 to 30 minutes.
+
+Rows above 1,000,000 bytes are shortened and marked `ContentTruncated=true`. Some alarm details can be lost; open the alarm in SOCRadar for the full data. Azure clips any one value above 262,144 bytes. If your query used `AlarmPayload.alarm_text`, use `AlarmText` instead.
 
 The playbook identity gets **Microsoft Sentinel Contributor** while `EnableIoCEnrichment` is `true`. It needs this role to write bookmarks. The **Responder** role cannot write them.
 
-The playbook rescans the last 5 days once a day, after 09:00 UTC. This picks up alarms that were missed. After a switch from `Direct`, some alarms may get a second incident once. Add the tag `Synced` to the old incident, then close it. Without the tag, Sync also closes the alarm in SOCRadar.
+The first run after 09:00 UTC each day scans at least 5 days. Import checks up to 16 alarms per run and stops paging when capped; it keeps the checkpoint window so later runs continue the scan. The pagination loop can run for up to 4 hours. After a switch from `Direct`, some alarms may get a second incident once. Add the tag `Synced` to the old incident, then close it. Without the tag, Sync also closes the alarm in SOCRadar.
 
 To change the playbook, deploy over it. Do not delete it and create it again with the same name: the role assignment fails.
 
