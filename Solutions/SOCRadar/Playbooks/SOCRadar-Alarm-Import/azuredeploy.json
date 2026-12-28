@@ -596,7 +596,7 @@
                         {
                             "name": "AlarmPayload",
                             "type": "dynamic",
-                            "description": "Full SOCRadar alarm JSON"
+                            "description": "SOCRadar alarm JSON without alarm_text, which is in AlarmText. Large rows are shortened; see ContentTruncated"
                         },
                         {
                             "name": "IoCIp1",
@@ -621,7 +621,7 @@
                         {
                             "name": "AlarmDetails",
                             "type": "dynamic",
-                            "description": "Full SOCRadar alarm, including history, notes, response, assignees and related entities"
+                            "description": "SOCRadar alarm JSON without alarm_text and content, which are in AlarmText and Content. Includes history, notes, response, assignees and related entities. Large rows are shortened; see ContentTruncated"
                         },
                         {
                             "name": "ContentRemovedKeys",
