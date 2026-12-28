@@ -686,26 +686,26 @@
                 ],
                 "entityMappings": [
                   {
+                    "entityType": "Malware",
                     "fieldMappings": [
                       {
-                        "identifier": "Name",
-                        "columnName": "AlarmMainType"
+                        "columnName": "AlarmMainType",
+                        "identifier": "Name"
                       },
                       {
-                        "identifier": "Category",
-                        "columnName": "AlarmSubType"
+                        "columnName": "AlarmSubType",
+                        "identifier": "Category"
                       }
-                    ],
-                    "entityType": "Malware"
+                    ]
                   },
                   {
+                    "entityType": "URL",
                     "fieldMappings": [
                       {
-                        "identifier": "Url",
-                        "columnName": "AlarmUrl"
+                        "columnName": "AlarmUrl",
+                        "identifier": "Url"
                       }
-                    ],
-                    "entityType": "URL"
+                    ]
                   }
                 ]
               }
@@ -798,13 +798,13 @@
                 ],
                 "entityMappings": [
                   {
+                    "entityType": "Malware",
                     "fieldMappings": [
                       {
-                        "identifier": "Name",
-                        "columnName": "AccountName"
+                        "columnName": "AccountName",
+                        "identifier": "Name"
                       }
-                    ],
-                    "entityType": "Malware"
+                    ]
                   }
                 ]
               }
@@ -895,13 +895,13 @@
                 ],
                 "entityMappings": [
                   {
+                    "entityType": "Account",
                     "fieldMappings": [
                       {
-                        "identifier": "Name",
-                        "columnName": "AccountName"
+                        "columnName": "AccountName",
+                        "identifier": "Name"
                       }
-                    ],
-                    "entityType": "Account"
+                    ]
                   }
                 ]
               }
@@ -6619,12 +6619,15 @@
             "releaseNotes": [
               {
                 "version": "1.1.0",
-                "title": "Alarm import reliability and size limits",
+                "title": "Alerts, defaults, IOC enrichment and import reliability",
                 "notes": [
-                  "Capped runs stop paging and hold the checkpoint window. The first run after 09:00 UTC scans at least five days; the loop can run for four hours.",
-                  "A failed alarm row write fails the run and holds the checkpoint window for retry.",
-                  "Rows above 1,000,000 bytes are shortened and marked ContentTruncated=true. Some alarm details can be lost; Azure clips one value above 262,144 bytes.",
-                  "AlarmText holds alarm_text. AlarmPayload and AlarmDetails omit it. Replace AlarmPayload.alarm_text in queries with AlarmText."
+                  "Analytics rules create the incidents by default. They can also appear in Microsoft Defender. All alarm statuses are imported by default. The alarm table keeps the alarm text.",
+                  "Each incident description ends with a Log Analytics query. A daily scan picks up missed alarms. The first run after 09:00 UTC scans at least five days; the loop can run for four hours.",
+                  "The Import playbook can install IOC Enrichment, which adds SOCRadar indicator details to new incidents. Import and Sync playbooks are updated to 1.1.0. Audit logging and the alarm table are on by default; default retention is 365 days (was 90). Import gets Microsoft Sentinel Contributor while EnableIoCEnrichment is true. Analytics rules, hunting queries and workbook are updated.",
+                  "In AlertBacked mode, a run writes up to 16 new alarms, then stops paging and holds the checkpoint window. Direct mode has no 16-alarm cap. A failed alarm row write fails the run and holds the window for retry.",
+                  "Azure can cut any single value above 262,144 bytes. Rows above 1,000,000 bytes are shortened and marked ContentTruncated=true, so some alarm details can be lost.",
+                  "AlarmText holds alarm_text. AlarmPayload and AlarmDetails omit it. Replace AlarmPayload.alarm_text in queries with AlarmText.",
+                  "To upgrade, create the Import and Sync playbooks again from the new templates. Some recent alarms may open a second incident once. See the readme."
                 ]
               }
             ],

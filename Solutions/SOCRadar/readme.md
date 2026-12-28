@@ -48,7 +48,7 @@ The Import playbook writes each alarm to a table. Scheduled analytics rules then
 
 - Rows above 1,000,000 bytes are shortened and marked `ContentTruncated=true`. Some alarm details can be lost; open the alarm in SOCRadar for the full data.
 - Azure clips any one value above 262,144 bytes.
-- Import checks up to 16 alarms per run. A capped run keeps its checkpoint window for later runs.
+- In `AlertBacked` mode, each run writes up to 16 new alarms, then stops paging and keeps its checkpoint window for the next run. `Direct` mode has no 16-alarm cap. A large first backlog may take several runs. This picks up alarms that were missed.
 - The first run after 09:00 UTC each day scans at least five days. Capped windows can grow up to 365 days.
 - The pagination loop can run for up to four hours.
 

@@ -24,7 +24,7 @@ Runs every 5 minutes by default.
 | `ImportAllStatuses` | `true` | Set `false` to use `ImportOpen`, `ImportOnHold` and `ImportClosed` |
 | `PollingIntervalMinutes` | `5` | How often the playbook runs |
 | `ImportDailyHour` | `Keep` | An hour (`0` to `23`) imports only in that hour, every 5 minutes. `Keep` keeps an existing daily schedule, else polls. `Off` polls. `ImportTimeZone` sets the zone. |
-| `InitialLookbackMinutes` | `600` | First-run lookback in minutes (10 to 10080). While a capped scan is catching up, later runs can grow the window up to 525600 minutes (365 days). |
+| `InitialLookbackMinutes` | `600` | First-run lookback in minutes. 600 is 10 hours; the maximum is 10080 (7 days). While a capped scan is catching up, later runs can grow the window up to 525600 minutes (365 days). |
 | `EnableIoCEnrichment` | `true` | Adds IP, domain and URL entities to incidents |
 | `SentinelRoleLevel` | `Responder` | Used when `EnableIoCEnrichment` is `false` |
 | `EnableCredentialRule` | `true` | Creates incidents for credential and botnet alarms |
@@ -45,7 +45,7 @@ Rows above 1,000,000 bytes are shortened and marked `ContentTruncated=true`. Som
 
 The playbook identity gets **Microsoft Sentinel Contributor** while `EnableIoCEnrichment` is `true`. It needs this role to write bookmarks. The **Responder** role cannot write them.
 
-The first run after 09:00 UTC each day scans at least 5 days. Import checks up to 16 alarms per run and stops paging when capped; it keeps the checkpoint window so later runs continue the scan. The pagination loop can run for up to 4 hours. After a switch from `Direct`, some alarms may get a second incident once. Add the tag `Synced` to the old incident, then close it. Without the tag, Sync also closes the alarm in SOCRadar.
+The first run after 09:00 UTC each day scans at least 5 days. In `AlertBacked` mode, each run writes up to 16 new alarms, then stops paging and keeps the checkpoint window for the next run. `Direct` mode has no 16-alarm cap. A large first backlog may take several runs. This picks up alarms that were missed. The pagination loop can run for up to 4 hours. After a switch from `Direct`, some alarms may get a second incident once. Add the tag `Synced` to the old incident, then close it. Without the tag, Sync also closes the alarm in SOCRadar.
 
 To change the playbook, deploy over it. Do not delete it and create it again with the same name: the role assignment fails.
 
