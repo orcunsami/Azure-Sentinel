@@ -686,26 +686,26 @@
                 ],
                 "entityMappings": [
                   {
-                    "entityType": "Malware",
                     "fieldMappings": [
                       {
-                        "identifier": "Name",
-                        "columnName": "AlarmMainType"
+                        "columnName": "AlarmMainType",
+                        "identifier": "Name"
                       },
                       {
-                        "identifier": "Category",
-                        "columnName": "AlarmSubType"
+                        "columnName": "AlarmSubType",
+                        "identifier": "Category"
                       }
-                    ]
+                    ],
+                    "entityType": "Malware"
                   },
                   {
-                    "entityType": "URL",
                     "fieldMappings": [
                       {
-                        "identifier": "Url",
-                        "columnName": "AlarmUrl"
+                        "columnName": "AlarmUrl",
+                        "identifier": "Url"
                       }
-                    ]
+                    ],
+                    "entityType": "URL"
                   }
                 ]
               }
@@ -798,13 +798,13 @@
                 ],
                 "entityMappings": [
                   {
-                    "entityType": "Malware",
                     "fieldMappings": [
                       {
-                        "identifier": "Name",
-                        "columnName": "AccountName"
+                        "columnName": "AccountName",
+                        "identifier": "Name"
                       }
-                    ]
+                    ],
+                    "entityType": "Malware"
                   }
                 ]
               }
@@ -895,13 +895,13 @@
                 ],
                 "entityMappings": [
                   {
-                    "entityType": "Account",
                     "fieldMappings": [
                       {
-                        "identifier": "Name",
-                        "columnName": "AccountName"
+                        "columnName": "AccountName",
+                        "identifier": "Name"
                       }
-                    ]
+                    ],
+                    "entityType": "Account"
                   }
                 ]
               }
@@ -3303,6 +3303,7 @@
                                             "type": "Compose",
                                             "inputs": {
                                               "row_shortened": true,
+                                              "is_approved": "@items('For_Each_Alarm')?['is_approved']",
                                               "affected_software": "@if(greater(length(string(coalesce(coalesce(outputs('Compose_Direct_Alarm_Row_Parts')?['content']?['affected_software'], items('For_Each_Alarm')?['affected_software']),''))),1000),take(string(coalesce(outputs('Compose_Direct_Alarm_Row_Parts')?['content']?['affected_software'], items('For_Each_Alarm')?['affected_software'])),1000),coalesce(outputs('Compose_Direct_Alarm_Row_Parts')?['content']?['affected_software'], items('For_Each_Alarm')?['affected_software']))",
                                               "asset_match": "@if(greater(length(string(coalesce(coalesce(outputs('Compose_Direct_Alarm_Row_Parts')?['content']?['asset_match'], items('For_Each_Alarm')?['asset_match']),''))),1000),take(string(coalesce(outputs('Compose_Direct_Alarm_Row_Parts')?['content']?['asset_match'], items('For_Each_Alarm')?['asset_match'])),1000),coalesce(outputs('Compose_Direct_Alarm_Row_Parts')?['content']?['asset_match'], items('For_Each_Alarm')?['asset_match']))",
                                               "attack_type": "@if(greater(length(string(coalesce(coalesce(outputs('Compose_Direct_Alarm_Row_Parts')?['content']?['attack_type'], items('For_Each_Alarm')?['attack_type']),''))),1000),take(string(coalesce(outputs('Compose_Direct_Alarm_Row_Parts')?['content']?['attack_type'], items('For_Each_Alarm')?['attack_type'])),1000),coalesce(outputs('Compose_Direct_Alarm_Row_Parts')?['content']?['attack_type'], items('For_Each_Alarm')?['attack_type']))",
@@ -3793,6 +3794,7 @@
                                           "type": "Compose",
                                           "inputs": {
                                             "row_shortened": true,
+                                            "is_approved": "@items('For_Each_Alarm_AlertBacked')?['is_approved']",
                                             "affected_software": "@if(greater(length(string(coalesce(coalesce(outputs('Compose_Alert_Alarm_Row_Parts')?['content']?['affected_software'], items('For_Each_Alarm_AlertBacked')?['affected_software']),''))),1000),take(string(coalesce(outputs('Compose_Alert_Alarm_Row_Parts')?['content']?['affected_software'], items('For_Each_Alarm_AlertBacked')?['affected_software'])),1000),coalesce(outputs('Compose_Alert_Alarm_Row_Parts')?['content']?['affected_software'], items('For_Each_Alarm_AlertBacked')?['affected_software']))",
                                             "asset_match": "@if(greater(length(string(coalesce(coalesce(outputs('Compose_Alert_Alarm_Row_Parts')?['content']?['asset_match'], items('For_Each_Alarm_AlertBacked')?['asset_match']),''))),1000),take(string(coalesce(outputs('Compose_Alert_Alarm_Row_Parts')?['content']?['asset_match'], items('For_Each_Alarm_AlertBacked')?['asset_match'])),1000),coalesce(outputs('Compose_Alert_Alarm_Row_Parts')?['content']?['asset_match'], items('For_Each_Alarm_AlertBacked')?['asset_match']))",
                                             "attack_type": "@if(greater(length(string(coalesce(coalesce(outputs('Compose_Alert_Alarm_Row_Parts')?['content']?['attack_type'], items('For_Each_Alarm_AlertBacked')?['attack_type']),''))),1000),take(string(coalesce(outputs('Compose_Alert_Alarm_Row_Parts')?['content']?['attack_type'], items('For_Each_Alarm_AlertBacked')?['attack_type'])),1000),coalesce(outputs('Compose_Alert_Alarm_Row_Parts')?['content']?['attack_type'], items('For_Each_Alarm_AlertBacked')?['attack_type']))",
