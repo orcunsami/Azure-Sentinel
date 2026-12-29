@@ -41,7 +41,7 @@ Runs every 5 minutes by default.
 2. Check that the run succeeded. The first run can fail while role assignments are spreading. If it does, wait for the next run.
 3. In **Logs**, run `SOCRadar_Alarms_CL | take 10`: one row per imported alarm. No rows means no alarms in the lookback period. Incidents for open alarms follow in 20 to 30 minutes.
 
-Rows above 1,000,000 bytes are shortened and marked `ContentTruncated=true`. Some alarm details can be lost; open the alarm in SOCRadar for the full data. Azure clips any one value above 262,144 bytes. If your query used `AlarmPayload.alarm_text`, use `AlarmText` instead.
+A row is sent whole only while the alarm without `alarm_text` is at most 300,000 bytes and the row plus its second copy of those fields is at most 750,000 bytes. A larger alarm is shortened and marked `ContentTruncated=true`. Some alarm details can be lost; open the alarm in SOCRadar for the full data. In a shortened row, large lists and objects are JSON text; use `parse_json()` to read inside them. An alert description shows only the first 200 entries of a large list and the first 200 keys of a large object. Azure clips any one value above 262,144 bytes. If your query used `AlarmPayload.alarm_text`, use `AlarmText` instead.
 
 The playbook identity gets **Microsoft Sentinel Contributor** while `EnableIoCEnrichment` is `true`. It needs this role to write bookmarks. The **Responder** role cannot write them.
 
