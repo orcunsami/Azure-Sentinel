@@ -1,7 +1,7 @@
 id: 8f3e2c5a-7b91-4d6a-9e8f-1c4a2b5d7e3f
 name: SOCRadar High or Critical Severity Alarm
 description: |
-  'Detects SOCRadar alarms with High or Critical severity levels that require immediate attention. These alarms typically indicate active threats such as credential exposure, ransomware mentions, or targeted attacks against the organization.'
+  'Detects open SOCRadar alarms with High or Critical severity.'
 severity: High
 status: Available
 requiredDataConnectors: []
@@ -17,9 +17,9 @@ relevantTechniques:
   - T1078
 query: |
     SOCRadar_Alarms_CL
-    | where Severity in ("High", "Critical")
+    | where Severity in ("HIGH", "CRITICAL")
     | where Status == "OPEN"
-    | extend AlarmUrl = strcat("https://platform.socradar.com/company/", CompanyId, "/alarms/", AlarmId)
+    | extend AlarmUrl = strcat("https://platform.socradar.com/app/company/", CompanyId, "/alarm-management?tab=", iff(tostring(column_ifexists("AlarmPayload", parse_json("{}"))['is_approved']) =~ "false", "potential", "approved"), "&field=alarmId&operator=equals&value=", AlarmId)
     | extend AccountName = tostring(AlarmId)
     | project TimeGenerated, AlarmId, Title, AlarmMainType, AlarmSubType, Severity, Status, AlarmUrl, AccountName
 entityMappings:
@@ -33,5 +33,5 @@ entityMappings:
     fieldMappings:
       - identifier: Url
         columnName: AlarmUrl
-version: 1.0.0
+version: 1.0.4
 kind: Scheduled

@@ -12,6 +12,13 @@
     {"Name": "AlarmText", "Type": "String"},
     {"Name": "AlarmDate", "Type": "String"},
     {"Name": "AlarmPayload", "Type": "Dynamic"},
+    {"Name": "IoCIp1", "Type": "String"},
+    {"Name": "IoCDomain1", "Type": "String"},
+    {"Name": "IoCUrl1", "Type": "String"},
+    {"Name": "Content", "Type": "Dynamic"},
+    {"Name": "AlarmDetails", "Type": "Dynamic"},
+    {"Name": "ContentRemovedKeys", "Type": "Dynamic"},
+    {"Name": "ContentTruncated", "Type": "Boolean"},
     {"Name": "TenantId", "Type": "String"},
     {"Name": "SourceSystem", "Type": "String"},
     {"Name": "Type", "Type": "String"}

@@ -18,7 +18,8 @@ entityMappings:
         columnName: Status
 query: |
   SecurityIncident
+  | summarize arg_max(TimeGenerated, *) by IncidentNumber
   | where Labels has "SOCRadar"
   | summarize Count=count() by Status, Classification
   | order by Count desc
-version: 1.0.0
+version: 1.0.1

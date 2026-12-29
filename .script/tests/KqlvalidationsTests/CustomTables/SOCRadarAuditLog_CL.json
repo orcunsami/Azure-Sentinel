@@ -18,6 +18,26 @@
       "Type": "String"
     },
     {
+      "Name": "IncidentId",
+      "Type": "String"
+    },
+    {
+      "Name": "AlarmType",
+      "Type": "String"
+    },
+    {
+      "Name": "Status",
+      "Type": "String"
+    },
+    {
+      "Name": "Severity",
+      "Type": "String"
+    },
+    {
+      "Name": "FullAlarmJson",
+      "Type": "Dynamic"
+    },
+    {
       "Name": "TenantId",
       "Type": "String"
     },
