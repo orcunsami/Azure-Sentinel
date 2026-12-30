@@ -43,6 +43,8 @@ Runs every 5 minutes by default.
 
 A row is sent whole only while the alarm without `alarm_text` is at most 300,000 bytes and the row plus its second copy of those fields is at most 750,000 bytes. A larger alarm is shortened and marked `ContentTruncated=true`. Some alarm details can be lost; open the alarm in SOCRadar for the full data. In a shortened row, large lists and objects are JSON text; use `parse_json()` to read inside them. An alert description shows only the first 200 entries of a large list and the first 200 keys of a large object. Azure clips any one value above 262,144 bytes. If your query used `AlarmPayload.alarm_text`, use `AlarmText` instead.
 
+IP, domain and URL entities are searched in the first 700,000 bytes of an alarm: a larger alarm is searched in its first 600,000 characters, or 230,000 with many non-ASCII letters. For an alarm above 600,000 bytes, `FullAlarmJson` in the audit table holds only `alarm_id` and the first 65,000 characters.
+
 The playbook identity gets **Microsoft Sentinel Contributor** while `EnableIoCEnrichment` is `true`. It needs this role to write bookmarks. The **Responder** role cannot write them.
 
 The first run after 09:00 UTC each day scans at least 5 days. This picks up alarms that were missed. In `AlertBacked` mode, each run writes up to 16 new alarms, then stops paging and keeps the checkpoint window for the next run. `Direct` mode has no 16-alarm cap. A large first backlog may take several runs. The pagination loop can run for up to 4 hours. After a switch from `Direct`, some alarms may get a second incident once. Add the tag `Synced` to the old incident, then close it. Without the tag, Sync also closes the alarm in SOCRadar.
